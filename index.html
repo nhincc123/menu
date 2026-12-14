@@ -947,19 +947,25 @@
       const canMoveDown = idxInCat < catItems.length - 1;
       const cats = getModeCategories();
 
-      const sizePillsHtml = sizes.length ? `
-        <div class="flex flex-wrap justify-end gap-1 shrink-0" data-stop-card="true">
-          ${sizes.map(sz => {
-            const isSz = sz === activeSize;
-            return `<button type="button" data-card-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
-              class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${
-                isSz
-                  ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
-                  : 'bg-[#faf7f2] text-[#7c6558] border-[#dfd3c7] hover:bg-[#efe7dd]'
-              }">${escapeHtml(sz)}</button>`;
-          }).join('')}
-        </div>
-      ` : '';
+      const sizePillsHtml = sizes.length ? (
+        masterEditMode ? `
+          <div class="flex flex-wrap justify-end gap-1 shrink-0" data-stop-card="true">
+            ${sizes.map(sz => {
+              const isSz = sz === activeSize;
+              return `<button type="button" data-card-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
+                class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${
+                  isSz
+                    ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
+                    : 'bg-[#faf7f2] text-[#7c6558] border-[#dfd3c7] hover:bg-[#efe7dd]'
+                }">${escapeHtml(sz)}</button>`;
+            }).join('')}
+          </div>
+        ` : (activeSize ? `
+          <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#faf5ee] text-[#5c3d2e] border border-[#dfd3c7]">
+            🥤 ${escapeHtml(activeSize)}
+          </span>
+        ` : '')
+      ) : '';
 
       return `
         <article data-id="${escapeHtml(item.id)}" tabindex="0"
@@ -1113,19 +1119,25 @@
       const activeSize = getActiveSizeForItem(item);
       const recipe = getItemRecipeForSize(item, activeSize);
 
-      const recipeSizeHtml = sizes.length ? `
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-semibold text-[#7c6558] mr-1">Size:</span>
-          ${sizes.map(sz => `
-            <button type="button" data-recipe-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
-              class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${
-                sz === activeSize
-                  ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
-                  : 'bg-[#faf7f2] text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#efe7dd]'
-              }">${escapeHtml(sz)}</button>
-          `).join('')}
-        </div>
-      ` : '';
+      const recipeSizeHtml = sizes.length ? (
+        masterEditMode ? `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-[#7c6558] mr-1">Size ly:</span>
+            ${sizes.map(sz => `
+              <button type="button" data-recipe-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
+                class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${
+                  sz === activeSize
+                    ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
+                    : 'bg-[#faf7f2] text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#efe7dd]'
+                }">${escapeHtml(sz)}</button>
+            `).join('')}
+          </div>
+        ` : (activeSize ? `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#faf5ee] border border-[#dfd3c7] text-xs font-bold text-[#5c3d2e]">
+            <span>🥤 Ly ${escapeHtml(activeSize)}</span>
+          </div>
+        ` : '')
+      ) : '';
 
       const ingredientsHtml = recipe.ingredients.length
         ? `<ul class="space-y-1.5">
