@@ -20,37 +20,57 @@
       background-color: #faf7f2;
       color: #2c1e16;
       overscroll-behavior-y: contain;
+      -webkit-font-smoothing: antialiased;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .drink-card {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+
+    /* 120fps GPU-composited card & carousel layers */
+    .gpu-layer {
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
     }
-    .drink-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 26px -10px rgba(92, 61, 46, 0.18);
-      border-color: #d97706;
+    .carousel-slide {
+      contain: layout style paint;
+      transform: translate3d(0, 0, 0);
+    }
+    .drink-card {
+      contain: layout style paint;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, border-color 0.16s ease;
+      will-change: transform;
+    }
+    @media (hover: hover) {
+      .drink-card:hover {
+        transform: translate3d(0, -2px, 0);
+        border-color: #d97706;
+      }
     }
     .drink-card:active {
-      transform: scale(0.985);
+      transform: scale3d(0.98, 0.98, 1);
     }
+
     @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.985); }
-      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      from { opacity: 0; transform: translate3d(0, 12px, 0) scale3d(0.98, 0.98, 1); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
     }
     .animate-fade-in {
-      animation: fadeSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: fadeSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    @keyframes slideFromRight {
-      from { opacity: 0; transform: translate3d(42px, 0, 0); }
-      to { opacity: 1; transform: translate3d(0, 0, 0); }
+
+    .edit-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
     }
-    @keyframes slideFromLeft {
-      from { opacity: 0; transform: translate3d(-42px, 0, 0); }
-      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    .edit-drawer.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
     }
-    .animate-slide-right { animation: slideFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .animate-slide-left { animation: slideFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .edit-drawer > div {
+      overflow: hidden;
+    }
+
     .menu-paper {
       background: linear-gradient(145deg, #fbf6ee 0%, #f3e9db 52%, #efe2cf 100%);
       box-shadow: 0 20px 44px -15px rgba(62, 39, 24, 0.28), inset 0 0 0 1px rgba(139, 94, 60, 0.22);
@@ -63,121 +83,125 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Header -->
-  <header class="sticky top-0 z-30 bg-[#faf7f2]/95 backdrop-blur-md border-b border-[#e8dfd5]">
-    <div class="max-w-6xl mx-auto px-4 pt-3 pb-2.5 flex flex-wrap items-center justify-between gap-2.5">
-      <!-- Brand + Mode Switcher -->
-      <div class="flex items-center gap-2.5">
-        <div id="brandBadge" class="w-10 h-10 rounded-xl bg-[#5c3d2e] text-amber-200 flex items-center justify-center text-xl shadow-sm transition-colors">
-          🧋
+  <!-- Header: Infrequent controls small in top-right; frequent controls large & thumb-friendly -->
+  <header class="sticky top-0 z-30 bg-[#faf7f2]/95 border-b border-[#e8dfd5] gpu-layer">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-4 pt-2.5 pb-2 space-y-2">
+      <!-- Top Row: Compact Brand + Small Corner Edit/Hover Toggles -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="brandBadge" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#5c3d2e] text-amber-200 flex items-center justify-center text-lg shadow-xs shrink-0">
+            🧋
+          </div>
+          <div class="min-w-0">
+            <h1 id="appTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-[#2c1e16] truncate">Sổ Tay Menu Nước</h1>
+          </div>
         </div>
-        <div>
-          <h1 id="appTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-[#2c1e16] leading-tight">Sổ Tay Menu Nước</h1>
-          <p class="text-[11px] sm:text-xs text-[#7c6558]">Rê chuột hoặc chạm để xem công thức</p>
+
+        <!-- Infrequent Controls (Small, top-right corner) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnHoverMode" type="button" title="Bật/tắt xem nhanh khi rê chuột"
+            class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-[#dfd3c7] bg-white text-[#6e5649] hover:bg-[#f3ece4] transition">
+            <span id="hoverModeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span>Rê chuột: <strong id="hoverModeLabel">Bật</strong></span>
+          </button>
+
+          <button id="btnMasterEdit" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+            <span id="masterEditIcon">✏️</span>
+            <span id="masterEditLabel">Chỉnh sửa</span>
+          </button>
         </div>
       </div>
 
-      <!-- Action Controls -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- Segmented Mode Switch: Nước uống / Món nấu -->
-        <div class="inline-flex p-0.5 rounded-xl bg-[#efe7dd] border border-[#e2d6c8]" role="group" aria-label="Chế độ menu">
+      <!-- Master Edit Drawer (Hidden until "Chỉnh sửa" is tapped) -->
+      <div id="editToolbarDrawer" class="edit-drawer">
+        <div>
+          <div class="pt-0.5 pb-1 flex flex-wrap items-center gap-1.5">
+            <button id="btnAddDrink" type="button"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-xs font-bold shadow-xs transition">
+              <span>+ Thêm món</span>
+            </button>
+            <button id="btnManageCats" type="button"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#5c3d2e] text-xs font-semibold transition">
+              <span>📁 Danh mục</span>
+            </button>
+            <button id="btnBackupMenu" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#7c6558] text-xs font-medium transition">
+              <span>💾 Sao lưu</span>
+            </button>
+            <span class="text-[11px] text-[#8d776a] ml-auto hidden sm:inline">Đang bật chế độ sửa · Chạm ✅ Xong để khóa</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Frequent Row: Search + Large Ergonomic Mode Switch & 2D Menu -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-[#9a8478] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Tìm món hoặc nguyên liệu..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#dfd3c7] text-sm placeholder-[#a38f83] focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600 transition" />
+        </div>
+
+        <!-- Frequent: Mode Switch (Large, easy thumb tap) -->
+        <div class="inline-flex p-0.5 rounded-xl bg-[#efe7dd] border border-[#e2d6c8] shrink-0" role="group" aria-label="Chế độ menu">
           <button id="btnModeDrink" type="button"
-            class="px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition flex items-center gap-1 bg-white text-[#5c3d2e] shadow-xs">
+            class="px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white text-[#5c3d2e] shadow-xs">
             <span>🧋</span><span class="hidden sm:inline">Nước</span>
           </button>
           <button id="btnModeFood" type="button"
-            class="px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]">
-            <span>🍳</span><span class="hidden sm:inline">Món nấu</span>
+            class="px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]">
+            <span>🍳</span><span class="hidden sm:inline">Nấu</span>
           </button>
         </div>
 
-        <button id="btnHoverMode" type="button" title="Bật/tắt xem nhanh công thức khi rê chuột"
-          class="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
-          <span id="hoverModeDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>Rê chuột: <strong id="hoverModeLabel">Bật</strong></span>
-        </button>
-
-        <button id="btnViewMode" type="button" title="Đổi chế độ xem danh sách thẻ hoặc bảng menu 2D"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+        <!-- Frequent: 2D Menu Toggle (Large, easy thumb tap on right edge) -->
+        <button id="btnViewMode" type="button" title="Đổi chế độ xem thẻ hoặc bảng menu 2D"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] shadow-xs transition">
           <span id="viewModeIcon">📋</span>
-          <span id="viewModeLabel" class="hidden sm:inline">Menu 2D</span>
-        </button>
-
-        <button id="btnBackupMenu" type="button" title="Sao lưu / Khôi phục dữ liệu"
-          class="p-2 rounded-xl border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition" aria-label="Sao lưu dữ liệu">
-          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
-          </svg>
-        </button>
-
-        <button id="btnAddDrink" type="button"
-          class="inline-flex items-center gap-1 px-3 sm:px-4 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Thêm món</span>
+          <span id="viewModeLabel">2D</span>
         </button>
       </div>
-    </div>
 
-    <!-- Search & Category Tabs -->
-    <div class="max-w-6xl mx-auto px-4 pb-2.5 space-y-2">
-      <div class="relative">
-        <svg class="w-4 h-4 text-[#9a8478] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-        </svg>
-        <input id="searchInput" type="search" placeholder="Tìm tên món hoặc nguyên liệu..."
-          class="w-full pl-10 pr-4 py-2 rounded-xl bg-white border border-[#dfd3c7] text-sm placeholder-[#a38f83] focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600 transition" />
-      </div>
-
-      <div class="flex items-center gap-2">
-        <nav id="categoryTabs" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" aria-label="Danh mục">
-          <!-- Rendered by JS -->
-        </nav>
-        <button id="btnManageCats" type="button" title="Thêm hoặc quản lý danh mục"
-          class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border border-dashed border-[#c8b29b] bg-white/80 text-[#5c3d2e] hover:bg-[#f3ece4] transition">
-          <span>+ Danh mục</span>
-        </button>
-      </div>
+      <!-- Frequent: Category Tabs -->
+      <nav id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" aria-label="Danh mục">
+        <!-- Rendered by JS -->
+      </nav>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-    <!-- Left / Menu Grid & 2D Overview -->
-    <section id="menuSection" class="lg:col-span-7 xl:col-span-8 space-y-3 touch-pan-y">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <section id="menuSection" class="lg:col-span-7 xl:col-span-8 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <h2 id="sectionHeading" class="text-sm font-semibold uppercase tracking-wider text-[#7c6558] truncate">Tất cả món</h2>
-          <span id="swipeHint" class="lg:hidden text-[11px] text-[#9a8478] shrink-0">(lướt ngang đổi mục)</span>
+          <h2 id="sectionHeading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#7c6558] truncate">Tất cả món</h2>
+          <span id="swipeHint" class="lg:hidden text-[11px] text-[#9a8478] shrink-0">· lướt ngang</span>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnReorderItems" type="button" title="Đổi vị trí các món"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
-            <span>↕️</span><span>Sắp xếp</span>
-          </button>
-          <span id="drinkCountBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#efe7dd] text-[#5c3d2e]">0 món</span>
-        </div>
+        <span id="drinkCountBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#efe7dd] text-[#5c3d2e] shrink-0">0 món</span>
       </div>
 
-      <div id="drinksCarousel" class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth" style="overscroll-behavior-x: contain;">
-        <!-- All category slides rendered side-by-side for instant 60fps native swipe -->
+      <!-- Native 120fps Horizontal Snap Carousel -->
+      <div id="drinksCarousel" class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth gpu-layer" style="overscroll-behavior-x: contain;">
+        <!-- Rendered by JS -->
       </div>
 
-      <div id="overviewBoard" class="hidden relative rounded-2xl border border-[#dfd3c7] bg-[#e7ddd0] overflow-hidden shadow-inner" style="height: 70vh; min-height: 440px;">
-        <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-white/90 backdrop-blur px-2 py-1.5 rounded-xl border border-[#dfd3c7] shadow-sm">
-          <button id="btnZoomOut" type="button" class="w-7 h-7 rounded-lg hover:bg-[#f3ece4] text-[#5c3d2e] font-bold text-base flex items-center justify-center" title="Thu nhỏ">−</button>
+      <!-- 2D Pan & Pinch-Zoom Menu Board -->
+      <div id="overviewBoard" class="hidden relative rounded-2xl border border-[#dfd3c7] bg-[#e7ddd0] overflow-hidden shadow-inner" style="height: 72vh; min-height: 440px;">
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-white/90 px-2 py-1.5 rounded-xl border border-[#dfd3c7] shadow-sm">
+          <button id="btnZoomOut" type="button" class="w-8 h-8 rounded-lg hover:bg-[#f3ece4] text-[#5c3d2e] font-bold text-base flex items-center justify-center" title="Thu nhỏ">−</button>
           <span id="zoomPercent" class="text-xs font-semibold text-[#5c3d2e] min-w-[40px] text-center">100%</span>
-          <button id="btnZoomIn" type="button" class="w-7 h-7 rounded-lg hover:bg-[#f3ece4] text-[#5c3d2e] font-bold text-base flex items-center justify-center" title="Phóng to">+</button>
-          <button id="btnZoomReset" type="button" class="px-2 h-7 rounded-lg bg-[#faf7f2] hover:bg-[#efe7dd] text-[#5c3d2e] text-xs font-semibold border border-[#e5dacd]" title="Đặt lại vị trí">Vừa khung</button>
+          <button id="btnZoomIn" type="button" class="w-8 h-8 rounded-lg hover:bg-[#f3ece4] text-[#5c3d2e] font-bold text-base flex items-center justify-center" title="Phóng to">+</button>
+          <button id="btnZoomReset" type="button" class="px-2.5 h-8 rounded-lg bg-[#faf7f2] hover:bg-[#efe7dd] text-[#5c3d2e] text-xs font-semibold border border-[#e5dacd]" title="Đặt lại vị trí">Vừa khung</button>
         </div>
 
-        <div class="absolute bottom-3 left-3 z-20 pointer-events-none px-2.5 py-1 rounded-lg bg-[#2c1e16]/70 text-white text-[11px] backdrop-blur-xs">
+        <div class="absolute bottom-3 left-3 z-20 pointer-events-none px-2.5 py-1 rounded-lg bg-[#2c1e16]/75 text-white text-[11px]">
           Kéo 2D tự do · Chụm 2 ngón phóng to/thu nhỏ · Chạm món xem công thức
         </div>
 
         <div id="panZoomViewport" class="w-full h-full cursor-grab active:cursor-grabbing select-none" style="touch-action: none;">
-          <div id="panZoomCanvas" class="origin-top-left will-change-transform p-4 inline-block">
+          <div id="panZoomCanvas" class="origin-top-left will-change-transform p-4 inline-block gpu-layer">
             <div id="menuPaperSheet" class="menu-paper rounded-2xl p-6 sm:p-8 w-[920px] border-2 border-[#c8b29b]">
               <!-- Rendered by JS -->
             </div>
@@ -187,17 +211,13 @@
 
       <div id="emptyState" class="hidden rounded-2xl border border-dashed border-[#d7c9bb] bg-white/70 p-8 text-center">
         <div id="emptyIcon" class="text-4xl mb-2">🥤</div>
-        <h3 class="font-semibold text-[#2c1e16] mb-1">Chưa có món nào ở đây</h3>
-        <p class="text-sm text-[#7c6558] mb-4">Bạn có thể tự thêm món yêu thích và công thức riêng vào danh mục này.</p>
-        <button id="btnEmptyAdd" type="button"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition">
-          + Thêm món ngay
-        </button>
+        <h3 class="font-semibold text-[#2c1e16] mb-1">Chưa có món nào phù hợp</h3>
+        <p class="text-sm text-[#7c6558]">Thử đổi từ khóa tìm kiếm hoặc bật Chỉnh sửa để thêm món mới.</p>
       </div>
     </section>
 
     <!-- Right / Desktop Recipe Inspector Panel -->
-    <aside class="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-40">
+    <aside class="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-36">
       <div id="desktopRecipePanel" class="rounded-2xl bg-white border border-[#e5dacd] shadow-sm p-5 min-h-[360px] flex flex-col">
         <!-- Filled dynamically -->
       </div>
@@ -205,7 +225,7 @@
   </main>
 
   <!-- Mobile / Tablet Recipe Modal -->
-  <div id="recipeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
+  <div id="recipeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
       <div id="mobileRecipeContent" class="p-5 overflow-y-auto flex-1">
         <!-- Filled dynamically -->
@@ -214,7 +234,7 @@
   </div>
 
   <!-- Add / Edit Item Modal -->
-  <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
+  <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
       <div class="px-5 py-4 border-b border-[#efe7dd] flex items-center justify-between">
         <h2 id="formModalTitle" class="text-lg font-bold text-[#2c1e16]">Thêm món mới</h2>
@@ -238,7 +258,6 @@
             <label for="fieldCategory" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Danh mục *</label>
             <select id="fieldCategory" required
               class="w-full px-3 py-2 rounded-xl border border-[#dfd3c7] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600">
-              <!-- Populated dynamically -->
             </select>
           </div>
         </div>
@@ -248,7 +267,6 @@
             <label class="block text-xs font-semibold text-[#5c3d2e] mb-1.5">Biểu tượng</label>
             <input id="fieldEmoji" type="hidden" value="🥤" />
             <div id="emojiPicker" class="flex flex-wrap gap-1.5 p-2 rounded-xl border border-[#dfd3c7] bg-[#faf7f2] max-h-28 overflow-y-auto">
-              <!-- Rendered by JS -->
             </div>
           </div>
           <div>
@@ -289,7 +307,7 @@
   </div>
 
   <!-- Manage Custom Categories Modal -->
-  <div id="catModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
+  <div id="catModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
       <div class="px-5 py-4 border-b border-[#efe7dd] flex items-center justify-between">
         <h3 id="catModalTitle" class="text-base font-bold text-[#2c1e16]">Quản lý danh mục</h3>
@@ -315,9 +333,8 @@
         </form>
 
         <div>
-          <div class="text-xs font-semibold uppercase tracking-wider text-[#7c6558] mb-2">Danh sách danh mục hiện tại</div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-[#7c6558] mb-2">Đổi thứ tự hoặc xóa danh mục</div>
           <ul id="catManagerList" class="space-y-2">
-            <!-- Rendered by JS -->
           </ul>
         </div>
       </div>
@@ -325,7 +342,7 @@
   </div>
 
   <!-- Backup / Restore Modal -->
-  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-[#2c1e16]">Sao lưu &amp; Quản lý dữ liệu</h3>
@@ -354,7 +371,7 @@
   </div>
 
   <!-- Confirm Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
       <h3 id="confirmTitle" class="text-base font-bold text-[#2c1e16]">Xác nhận xóa</h3>
       <p id="confirmMessage" class="text-sm text-[#7c6558]">Bạn có chắc muốn xóa mục này?</p>
@@ -373,25 +390,24 @@
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#2c1e16] text-white text-sm font-medium shadow-lg"></div>
 
   <script>
-    // Keep exact STORAGE_KEY for drinks so all existing user data is preserved
     const STORAGE_KEY = 'personal_drink_menu_v1';
     const COOKING_STORAGE_KEY = 'personal_cooking_menu_v1';
     const CATEGORIES_STORAGE_KEY = 'personal_menu_categories_v1';
 
     const DEFAULT_CATEGORIES = {
       drink: [
-        { id: 'Trà', label: 'Trà', icon: '🍵', locked: true },
-        { id: 'Trà sữa', label: 'Trà sữa', icon: '🧋', locked: true },
-        { id: 'Nước ép', label: 'Nước ép', icon: '🍊', locked: true },
-        { id: 'Sữa khua', label: 'Sữa khua', icon: '🥛', locked: true },
-        { id: 'Khác', label: 'Khác', icon: '✨', locked: true }
+        { id: 'Trà', label: 'Trà', icon: '🍵' },
+        { id: 'Trà sữa', label: 'Trà sữa', icon: '🧋' },
+        { id: 'Nước ép', label: 'Nước ép', icon: '🍊' },
+        { id: 'Sữa khua', label: 'Sữa khua', icon: '🥛' },
+        { id: 'Khác', label: 'Khác', icon: '✨' }
       ],
       food: [
-        { id: 'Món chính', label: 'Món chính', icon: '🍛', locked: false },
-        { id: 'Canh & Súp', label: 'Canh & Súp', icon: '🍲', locked: false },
-        { id: 'Ăn vặt', label: 'Ăn vặt', icon: '🥟', locked: false },
-        { id: 'Tráng miệng', label: 'Tráng miệng', icon: '🍮', locked: false },
-        { id: 'Khác', label: 'Khác', icon: '✨', locked: true }
+        { id: 'Món chính', label: 'Món chính', icon: '🍛' },
+        { id: 'Canh & Súp', label: 'Canh & Súp', icon: '🍲' },
+        { id: 'Ăn vặt', label: 'Ăn vặt', icon: '🥟' },
+        { id: 'Tráng miệng', label: 'Tráng miệng', icon: '🍮' },
+        { id: 'Khác', label: 'Khác', icon: '✨' }
       ]
     };
 
@@ -452,7 +468,7 @@
         name: 'Sữa khua trân châu',
         category: 'Sữa khua',
         emoji: '🥛',
-        note: 'Món mẫu — bạn có thể bấm Sửa để điền công thức chuẩn của mình',
+        note: 'Món mẫu — bấm Chỉnh sửa để điền công thức chuẩn',
         ingredients: ['Sữa tươi không đường: 180ml', 'Sữa đặc: 25ml', 'Trân châu hoặc topping tùy thích: 1 phần'],
         steps: ['Khuấy đều sữa tươi và sữa đặc cho hòa quyện.', 'Cho đá và topping vào ly, rót hỗn hợp sữa lên trên.']
       },
@@ -506,7 +522,7 @@
     let selectedItemId = null;
     let hoverPreviewEnabled = true;
     let viewMode = 'cards'; // 'cards' | 'overview'
-    let reorderMode = false;
+    let masterEditMode = false;
     let confirmCallback = null;
     let isProgrammaticScroll = false;
 
@@ -592,7 +608,7 @@
       toast.textContent = msg;
       toast.classList.remove('hidden');
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2200);
     }
 
     function escapeHtml(str) {
@@ -604,6 +620,25 @@
         .replace(/'/g, '&#39;');
     }
 
+    function updateMasterEditUI() {
+      const btn = document.getElementById('btnMasterEdit');
+      const icon = document.getElementById('masterEditIcon');
+      const label = document.getElementById('masterEditLabel');
+      const drawer = document.getElementById('editToolbarDrawer');
+
+      if (masterEditMode) {
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-emerald-600 bg-emerald-600 text-white shadow-xs transition';
+        icon.textContent = '✅';
+        label.textContent = 'Xong';
+        drawer.classList.add('open');
+      } else {
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition';
+        icon.textContent = '✏️';
+        label.textContent = 'Chỉnh sửa';
+        drawer.classList.remove('open');
+      }
+    }
+
     function updateModeHeaderUI() {
       const isDrink = appMode === 'drink';
       document.getElementById('brandBadge').textContent = isDrink ? '🧋' : '🍳';
@@ -611,16 +646,16 @@
       document.getElementById('emptyIcon').textContent = isDrink ? '🥤' : '🍲';
       document.getElementById('stepsLabelText').textContent = isDrink ? 'Công thức / Cách pha chế' : 'Cách nấu / Các bước thực hiện';
       document.getElementById('fieldName').placeholder = isDrink ? 'Vd: Trà đào cam sả' : 'Vd: Thịt kho tàu';
-      document.getElementById('searchInput').placeholder = isDrink ? 'Tìm tên nước hoặc nguyên liệu...' : 'Tìm tên món nấu hoặc nguyên liệu...';
+      document.getElementById('searchInput').placeholder = isDrink ? 'Tìm nước hoặc nguyên liệu...' : 'Tìm món nấu hoặc nguyên liệu...';
 
       const btnDrink = document.getElementById('btnModeDrink');
       const btnFood = document.getElementById('btnModeFood');
       if (isDrink) {
-        btnDrink.className = 'px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition flex items-center gap-1 bg-white text-[#5c3d2e] shadow-xs';
-        btnFood.className = 'px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]';
+        btnDrink.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white text-[#5c3d2e] shadow-xs';
+        btnFood.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]';
       } else {
-        btnFood.className = 'px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition flex items-center gap-1 bg-white text-[#9a3412] shadow-xs';
-        btnDrink.className = 'px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]';
+        btnFood.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white text-[#9a3412] shadow-xs';
+        btnDrink.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]';
       }
 
       const sheet = document.getElementById('menuPaperSheet');
@@ -628,18 +663,6 @@
         sheet.classList.toggle('menu-paper', isDrink);
         sheet.classList.toggle('menu-paper-food', !isDrink);
       }
-    }
-
-    function getFilteredItems() {
-      const q = searchQuery.trim().toLowerCase();
-      return getItems().filter(d => {
-        const matchCat = activeCategory === 'Tất cả' || d.category === activeCategory;
-        if (!matchCat) return false;
-        if (!q) return true;
-        return d.name.toLowerCase().includes(q) ||
-          (d.note || '').toLowerCase().includes(q) ||
-          (d.ingredients || []).some(i => i.toLowerCase().includes(q));
-      });
     }
 
     function renderCategories() {
@@ -653,7 +676,7 @@
         const isActive = activeCategory === cat.id;
         return `
           <button type="button" data-cat="${escapeHtml(cat.id)}"
-            class="cat-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition ${
+            class="cat-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold border transition ${
               isActive
                 ? 'bg-[#5c3d2e] text-white border-[#5c3d2e] shadow-xs'
                 : 'bg-white text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#f3ece4]'
@@ -754,15 +777,12 @@
       const q = searchQuery.trim().toLowerCase();
       const cats = getModeCategories();
       const isDrink = appMode === 'drink';
-
-      // Distribute all categories (including custom ones) evenly across 3 columns
       const cols = [[], [], []];
       let totalShown = 0;
 
       cats.forEach((cat, idx) => {
         const block = renderMenuCategoryBlock(cat, q);
         totalShown += block.count;
-        // Put first category into col 1 (below header) or distribute cleanly across 3 columns
         cols[(idx + 1) % 3].push(block.html);
       });
 
@@ -808,6 +828,8 @@
       const stepCount = (item.steps || []).length;
       const canMoveUp = idxInCat > 0;
       const canMoveDown = idxInCat < catItems.length - 1;
+      const cats = getModeCategories();
+
       return `
         <article data-id="${escapeHtml(item.id)}" tabindex="0"
           class="drink-card cursor-pointer rounded-2xl bg-white border p-4 flex flex-col justify-between gap-3 ${
@@ -824,20 +846,33 @@
               </span>
               ${item.note ? `<p class="mt-2 text-xs text-[#7c6558] line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
             </div>
-            ${reorderMode ? `
-              <div class="flex flex-col gap-1 shrink-0">
-                <button type="button" data-move-item="up" data-id="${escapeHtml(item.id)}" ${canMoveUp ? '' : 'disabled'}
-                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveUp ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}">▲</button>
-                <button type="button" data-move-item="down" data-id="${escapeHtml(item.id)}" ${canMoveDown ? '' : 'disabled'}
-                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveDown ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}">▼</button>
-              </div>
-            ` : ''}
           </div>
 
-          <div class="pt-2.5 border-t border-[#f3ece4] flex items-center justify-between text-xs text-[#8d776a]">
-            <span>${ingCount} nguyên liệu · ${stepCount} bước</span>
-            <span class="font-semibold text-amber-700">Xem công thức →</span>
-          </div>
+          ${masterEditMode ? `
+            <div class="pt-2 border-t border-[#f3ece4] flex flex-wrap items-center justify-between gap-1.5" data-stop-card="true">
+              <div class="flex items-center gap-1">
+                <button type="button" data-move-item="up" data-id="${escapeHtml(item.id)}" ${canMoveUp ? '' : 'disabled'}
+                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveUp ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
+                <button type="button" data-move-item="down" data-id="${escapeHtml(item.id)}" ${canMoveDown ? '' : 'disabled'}
+                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveDown ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Xuống">▼</button>
+                <select data-move-cat-item="${escapeHtml(item.id)}" aria-label="Chuyển sang danh mục khác"
+                  class="h-7 px-1.5 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-[11px] font-semibold text-[#5c3d2e] max-w-[115px]">
+                  ${cats.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === item.category ? 'selected' : ''}>📁 ${escapeHtml(c.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-card-edit="${escapeHtml(item.id)}"
+                  class="h-7 px-2 rounded-lg border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-[11px] font-semibold text-[#5c3d2e]">✏️ Sửa</button>
+                <button type="button" data-card-del="${escapeHtml(item.id)}"
+                  class="h-7 px-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold">🗑️</button>
+              </div>
+            </div>
+          ` : `
+            <div class="pt-2.5 border-t border-[#f3ece4] flex items-center justify-between text-xs text-[#8d776a]">
+              <span>${ingCount} nguyên liệu · ${stepCount} bước</span>
+              <span class="font-semibold text-amber-700">Xem công thức →</span>
+            </div>
+          `}
         </article>
       `;
     }
@@ -877,14 +912,12 @@
       const empty = document.getElementById('emptyState');
       const tabsNav = document.getElementById('categoryTabs');
       const swipeHint = document.getElementById('swipeHint');
-      const reorderBtn = document.getElementById('btnReorderItems');
 
       if (viewMode === 'overview') {
         carousel.classList.add('hidden');
         board.classList.remove('hidden');
         tabsNav.classList.add('opacity-50', 'pointer-events-none');
         swipeHint.classList.add('hidden');
-        reorderBtn.classList.add('hidden');
         renderOverviewBoard();
         return;
       }
@@ -894,7 +927,6 @@
       empty.classList.add('hidden');
       tabsNav.classList.remove('opacity-50', 'pointer-events-none');
       swipeHint.classList.remove('hidden');
-      reorderBtn.classList.remove('hidden');
 
       const q = searchQuery.trim().toLowerCase();
       const allItems = getItems();
@@ -911,7 +943,7 @@
         });
 
         return `
-          <div class="w-full shrink-0 snap-start snap-always px-0.5">
+          <div class="carousel-slide w-full shrink-0 snap-start snap-always px-0.5">
             ${list.length ? `
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 ${list.map((item, idx) => buildCardHtml(item, list, idx)).join('')}
@@ -920,11 +952,7 @@
               <div class="rounded-2xl border border-dashed border-[#d7c9bb] bg-white/70 p-8 text-center">
                 <div class="text-4xl mb-2">${escapeHtml(tab.icon || '🥤')}</div>
                 <h3 class="font-semibold text-[#2c1e16] mb-1">Chưa có món nào trong "${escapeHtml(tab.label)}"</h3>
-                <p class="text-sm text-[#7c6558] mb-4">Bạn có thể tự thêm món yêu thích vào danh mục này.</p>
-                <button type="button" data-quick-add="${escapeHtml(tab.id)}"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition">
-                  + Thêm món ngay
-                </button>
+                <p class="text-sm text-[#7c6558]">Bấm ✏️ Chỉnh sửa ở góc trên để thêm món vào danh mục này.</p>
               </div>
             `}
           </div>
@@ -1008,16 +1036,18 @@
             ${stepsHtml}
           </div>
 
-          <div class="pt-3 border-t border-[#f3ece4] flex items-center gap-2">
-            <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}"
-              class="flex-1 px-3.5 py-2 rounded-xl border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-sm font-semibold text-[#5c3d2e] transition">
-              ✏️ Sửa công thức
-            </button>
-            <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}"
-              class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-semibold transition">
-              🗑️ Xóa
-            </button>
-          </div>
+          ${masterEditMode ? `
+            <div class="pt-3 border-t border-[#f3ece4] flex items-center gap-2">
+              <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}"
+                class="flex-1 px-3.5 py-2 rounded-xl border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-sm font-semibold text-[#5c3d2e] transition">
+                ✏️ Sửa công thức
+              </button>
+              <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}"
+                class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-semibold transition">
+                🗑️ Xóa
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -1154,6 +1184,7 @@
     }
 
     function renderAll() {
+      updateMasterEditUI();
       updateModeHeaderUI();
       renderCategories();
       renderGrid();
@@ -1173,6 +1204,13 @@
     }
 
     // Event Listeners
+    document.getElementById('btnMasterEdit').addEventListener('click', () => {
+      masterEditMode = !masterEditMode;
+      updateMasterEditUI();
+      renderGrid(true);
+      renderDesktopRecipe();
+    });
+
     document.getElementById('btnModeDrink').addEventListener('click', () => switchMode('drink'));
     document.getElementById('btnModeFood').addEventListener('click', () => switchMode('food'));
 
@@ -1188,18 +1226,6 @@
     document.getElementById('searchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
       renderGrid(true);
-    });
-
-    document.getElementById('btnReorderItems').addEventListener('click', () => {
-      reorderMode = !reorderMode;
-      const btn = document.getElementById('btnReorderItems');
-      btn.classList.toggle('bg-[#5c3d2e]', reorderMode);
-      btn.classList.toggle('text-white', reorderMode);
-      btn.classList.toggle('border-[#5c3d2e]', reorderMode);
-      btn.classList.toggle('bg-white', !reorderMode);
-      btn.classList.toggle('text-[#5c3d2e]', !reorderMode);
-      renderGrid(true);
-      showToast(reorderMode ? 'Bấm ▲ ▼ trên thẻ để đổi vị trí món' : 'Đã xong sắp xếp');
     });
 
     const carouselEl = document.getElementById('drinksCarousel');
@@ -1224,12 +1250,24 @@
       });
     }, { passive: true });
 
-    carouselEl.addEventListener('click', (e) => {
-      const quickAdd = e.target.closest('button[data-quick-add]');
-      if (quickAdd) {
-        openFormModal(null);
-        return;
+    carouselEl.addEventListener('change', (e) => {
+      const sel = e.target.closest('select[data-move-cat-item]');
+      if (!sel) return;
+      const id = sel.dataset.moveCatItem;
+      const targetCat = sel.value;
+      const items = getItems();
+      const item = items.find(d => d.id === id);
+      if (item && item.category !== targetCat) {
+        item.category = targetCat;
+        saveCurrentItems();
+        renderAll();
+        showToast(`Đã chuyển "${item.name}" sang ${targetCat}`);
       }
+    });
+
+    carouselEl.addEventListener('click', (e) => {
+      if (e.target.closest('[data-stop-card]') && !e.target.closest('button')) return;
+
       const moveBtn = e.target.closest('button[data-move-item]');
       if (moveBtn) {
         e.stopPropagation();
@@ -1256,6 +1294,33 @@
         }
         return;
       }
+
+      const editBtn = e.target.closest('button[data-card-edit]');
+      if (editBtn) {
+        e.stopPropagation();
+        const item = getItems().find(d => d.id === editBtn.dataset.cardEdit);
+        if (item) openFormModal(item);
+        return;
+      }
+
+      const delBtn = e.target.closest('button[data-card-del]');
+      if (delBtn) {
+        e.stopPropagation();
+        const id = delBtn.dataset.cardDel;
+        const items = getItems();
+        const item = items.find(d => d.id === id);
+        if (!item) return;
+        openConfirmModal('Xóa món', `Bạn có chắc muốn xóa "${item.name}" khỏi menu không?`, () => {
+          const next = items.filter(d => d.id !== id);
+          setItems(next);
+          if (selectedItemId === id) selectedItemId = next[0] ? next[0].id : null;
+          saveCurrentItems();
+          renderAll();
+          showToast('Đã xóa món khỏi menu');
+        });
+        return;
+      }
+
       const card = e.target.closest('.drink-card');
       if (!card) return;
       const id = card.dataset.id;
@@ -1292,11 +1357,11 @@
     document.getElementById('btnViewMode').addEventListener('click', () => {
       viewMode = viewMode === 'cards' ? 'overview' : 'cards';
       document.getElementById('viewModeIcon').textContent = viewMode === 'overview' ? '🃏' : '📋';
-      document.getElementById('viewModeLabel').textContent = viewMode === 'overview' ? 'Xem thẻ' : 'Menu 2D';
-      renderGrid();
+      document.getElementById('viewModeLabel').textContent = viewMode === 'overview' ? 'Thẻ' : '2D';
+      renderGrid(true);
     });
 
-    // 2D Pan & Pinch-Zoom
+    // 2D Pan & Pinch-Zoom (120fps rAF)
     const vpEl = document.getElementById('panZoomViewport');
     let isDragging2D = false;
     let dragMoved = false;
@@ -1431,8 +1496,6 @@
       }
     });
 
-
-
     document.getElementById('btnHoverMode').addEventListener('click', () => {
       hoverPreviewEnabled = !hoverPreviewEnabled;
       document.getElementById('hoverModeLabel').textContent = hoverPreviewEnabled ? 'Bật' : 'Tắt';
@@ -1480,7 +1543,6 @@
     });
 
     document.getElementById('btnAddDrink').addEventListener('click', () => openFormModal(null));
-    document.getElementById('btnEmptyAdd').addEventListener('click', () => openFormModal(null));
     document.getElementById('btnCloseForm').addEventListener('click', closeFormModal);
     document.getElementById('btnCancelForm').addEventListener('click', closeFormModal);
 
@@ -1545,7 +1607,7 @@
         showToast('Danh mục này đã tồn tại rồi');
         return;
       }
-      cats.splice(Math.max(0, cats.length - 1), 0, { id: name, label: name, icon, locked: false });
+      cats.splice(Math.max(0, cats.length - 1), 0, { id: name, label: name, icon });
       saveCategories();
       document.getElementById('newCatName').value = '';
       renderCatManagerList();
@@ -1672,14 +1734,12 @@
       });
     });
 
-    // Confirm modal actions
     document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
     document.getElementById('btnConfirmOk').addEventListener('click', () => {
       if (typeof confirmCallback === 'function') confirmCallback();
       closeConfirmModal();
     });
 
-    // Backdrop clicks
     ['recipeModal', 'formModal', 'catModal', 'backupModal', 'confirmModal'].forEach(id => {
       const m = document.getElementById(id);
       m.addEventListener('click', (e) => {
