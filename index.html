@@ -325,7 +325,7 @@
       </div>
       <div class="p-5 overflow-y-auto space-y-4">
         <form id="addCatForm" class="space-y-2.5 p-3.5 rounded-xl bg-[#faf7f2] border border-[#e5dacd]">
-          <div class="text-xs font-bold text-[#5c3d2e]">Thêm danh mục mới (tự đồng bộ lên Menu 2D)</div>
+          <div class="text-xs font-bold text-[#5c3d2e]">Thêm danh mục mới (gõ icon từ bàn phím hoặc chọn bên dưới)</div>
           <div class="flex gap-2">
             <input id="newCatIcon" type="text" maxlength="4" value="🍹" aria-label="Icon danh mục"
               class="w-14 text-center px-2 py-2 rounded-xl border border-[#dfd3c7] bg-white text-base focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
@@ -335,6 +335,9 @@
               class="px-3.5 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-xs font-bold transition shrink-0">
               Thêm
             </button>
+          </div>
+          <div id="newCatIconPicker" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <!-- Rendered by JS -->
           </div>
         </form>
 
@@ -530,6 +533,7 @@
     let viewMode = 'cards'; // 'cards' | 'overview'
     let masterEditMode = false;
     let catsExpanded = false;
+    let editingCatIdx = null;
     let confirmCallback = null;
     let isProgrammaticScroll = false;
 
@@ -1126,15 +1130,55 @@
       modal.classList.remove('flex');
     }
 
+    function renderNewCatIconPicker() {
+      const picker = document.getElementById('newCatIconPicker');
+      const list = appMode === 'drink' ? DRINK_EMOJIS : FOOD_EMOJIS;
+      const cur = document.getElementById('newCatIcon').value;
+      picker.innerHTML = list.map(em => `
+        <button type="button" data-pick-new-icon="${em}"
+          class="w-8 h-8 rounded-lg shrink-0 text-base flex items-center justify-center transition ${
+            em === cur ? 'bg-[#5c3d2e] ring-2 ring-amber-500' : 'bg-white border border-[#e5dacd] hover:bg-[#efe7dd]'
+          }">${em}</button>
+      `).join('');
+    }
+
     function renderCatManagerList() {
       const listEl = document.getElementById('catManagerList');
       const cats = getModeCategories();
       const items = getItems();
+      const iconPool = appMode === 'drink' ? DRINK_EMOJIS : FOOD_EMOJIS;
+
       listEl.innerHTML = cats.map((c, idx) => {
         const count = items.filter(d => d.category === c.id).length;
         const canUp = idx > 0;
         const canDown = idx < cats.length - 1;
         const canDel = cats.length > 1;
+
+        if (editingCatIdx === idx) {
+          return `
+            <li class="p-3 rounded-xl border-2 border-amber-500/60 bg-[#faf7f2] space-y-2.5">
+              <div class="flex gap-2">
+                <input id="editCatIconInput" type="text" maxlength="4" value="${escapeHtml(c.icon || '✨')}" aria-label="Icon danh mục"
+                  class="w-12 text-center px-1.5 py-1.5 rounded-xl border border-[#dfd3c7] bg-white text-base focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+                <input id="editCatNameInput" type="text" value="${escapeHtml(c.label)}" aria-label="Tên danh mục"
+                  class="flex-1 px-3 py-1.5 rounded-xl border border-[#dfd3c7] bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+              </div>
+              <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                ${iconPool.map(em => `
+                  <button type="button" data-pick-edit-icon="${em}"
+                    class="w-7 h-7 rounded-lg shrink-0 text-sm flex items-center justify-center bg-white border border-[#e5dacd] hover:bg-[#efe7dd]">${em}</button>
+                `).join('')}
+              </div>
+              <div class="flex justify-end gap-1.5">
+                <button type="button" data-cancel-edit-cat="true"
+                  class="px-3 py-1 rounded-lg border border-[#dfd3c7] bg-white text-xs font-semibold text-[#5c3d2e]">Hủy</button>
+                <button type="button" data-save-edit-cat="${idx}"
+                  class="px-3 py-1 rounded-lg bg-[#5c3d2e] text-white text-xs font-bold">Lưu</button>
+              </div>
+            </li>
+          `;
+        }
+
         return `
           <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#e5dacd] bg-white">
             <div class="flex items-center gap-2 min-w-0">
@@ -1147,9 +1191,11 @@
                 class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canUp ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
               <button type="button" data-move-cat="down" data-cat-idx="${idx}" ${canDown ? '' : 'disabled'}
                 class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canDown ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Xuống">▼</button>
+              <button type="button" data-edit-cat="${idx}"
+                class="h-7 px-2 rounded-lg border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-xs font-semibold text-[#5c3d2e]" title="Đổi tên / icon">✏️</button>
               ${canDel ? `
                 <button type="button" data-del-cat="${escapeHtml(c.id)}"
-                  class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition ml-0.5">
+                  class="h-7 px-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
                   Xóa
                 </button>
               ` : ''}
@@ -1160,8 +1206,10 @@
     }
 
     function openCatModal() {
+      editingCatIdx = null;
       document.getElementById('catModalTitle').textContent = appMode === 'drink' ? 'Danh mục Nước uống' : 'Danh mục Món nấu';
       document.getElementById('newCatIcon').value = appMode === 'drink' ? '🍹' : '🍲';
+      renderNewCatIconPicker();
       renderCatManagerList();
       const modal = document.getElementById('catModal');
       modal.classList.remove('hidden');
@@ -1669,7 +1717,70 @@
       showToast(`Đã thêm danh mục "${name}"`);
     });
 
+    document.getElementById('newCatIconPicker').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-pick-new-icon]');
+      if (!btn) return;
+      document.getElementById('newCatIcon').value = btn.dataset.pickNewIcon;
+      renderNewCatIconPicker();
+    });
+
     document.getElementById('catManagerList').addEventListener('click', (e) => {
+      const pickEditIcon = e.target.closest('button[data-pick-edit-icon]');
+      if (pickEditIcon) {
+        const inp = document.getElementById('editCatIconInput');
+        if (inp) inp.value = pickEditIcon.dataset.pickEditIcon;
+        return;
+      }
+
+      const editBtn = e.target.closest('button[data-edit-cat]');
+      if (editBtn) {
+        editingCatIdx = Number(editBtn.dataset.editCat);
+        renderCatManagerList();
+        const nameInp = document.getElementById('editCatNameInput');
+        if (nameInp) nameInp.focus();
+        return;
+      }
+
+      if (e.target.closest('button[data-cancel-edit-cat]')) {
+        editingCatIdx = null;
+        renderCatManagerList();
+        return;
+      }
+
+      const saveEditBtn = e.target.closest('button[data-save-edit-cat]');
+      if (saveEditBtn) {
+        const idx = Number(saveEditBtn.dataset.saveEditCat);
+        const cats = getModeCategories();
+        const oldCat = cats[idx];
+        const newName = (document.getElementById('editCatNameInput')?.value || '').trim();
+        const newIcon = (document.getElementById('editCatIconInput')?.value || '').trim() || '✨';
+        if (!newName) {
+          showToast('Tên danh mục không được để trống');
+          return;
+        }
+        const duplicate = cats.some((c, i) => i !== idx && c.id.toLowerCase() === newName.toLowerCase());
+        if (duplicate) {
+          showToast('Tên danh mục này đã tồn tại rồi');
+          return;
+        }
+        const oldId = oldCat.id;
+        oldCat.id = newName;
+        oldCat.label = newName;
+        oldCat.icon = newIcon;
+        if (oldId !== newName) {
+          const items = getItems();
+          items.forEach(d => { if (d.category === oldId) d.category = newName; });
+          if (activeCategory === oldId) activeCategory = newName;
+          saveCurrentItems();
+        }
+        editingCatIdx = null;
+        saveCategories();
+        renderCatManagerList();
+        renderAll();
+        showToast(`Đã cập nhật danh mục "${newName}"`);
+        return;
+      }
+
       const moveBtn = e.target.closest('button[data-move-cat]');
       if (moveBtn) {
         const dir = moveBtn.dataset.moveCat;
