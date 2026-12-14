@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#5c3d2e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>Menu &amp; Công Thức Pha Chế Cá Nhân</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #faf7f2;
+      color: #2c1e16;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .drink-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .drink-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -8px rgba(92, 61, 46, 0.16);
+      border-color: #d97706;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#faf7f2]/95 backdrop-blur border-b border-[#e8dfd5]">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-[#5c3d2e] text-amber-200 flex items-center justify-center text-xl shadow-sm">
+          🧋
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[#2c1e16]">Sổ Tay Menu Nước</h1>
+          <p class="text-xs text-[#7c6558]">Rê chuột hoặc chạm vào món để xem công thức</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnHoverMode" type="button" title="Bật/tắt xem nhanh công thức khi rê chuột"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+          <span id="hoverModeDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Rê chuột xem nhanh: <strong id="hoverModeLabel">Bật</strong></span>
+        </button>
+
+        <button id="btnBackupMenu" type="button" title="Sao lưu / Khôi phục dữ liệu"
+          class="p-2 rounded-xl border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition" aria-label="Sao lưu dữ liệu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+          </svg>
+        </button>
+
+        <button id="btnAddDrink" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-sm font-semibold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Thêm món</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search & Category Tabs -->
+    <div class="max-w-6xl mx-auto px-4 pb-3 space-y-2.5">
+      <div class="relative">
+        <svg class="w-4 h-4 text-[#9a8478] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input id="searchInput" type="search" placeholder="Tìm tên nước hoặc nguyên liệu (vd: đào, trân châu, cam...)"
+          class="w-full pl-10 pr-4 py-2 rounded-xl bg-white border border-[#dfd3c7] text-sm placeholder-[#a38f83] focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600 transition" />
+      </div>
+
+      <nav id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" aria-label="Danh mục thức uống">
+        <!-- Rendered by JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left / Menu Grid -->
+    <section class="lg:col-span-7 xl:col-span-8 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="sectionHeading" class="text-sm font-semibold uppercase tracking-wider text-[#7c6558]">Tất cả thức uống</h2>
+        <span id="drinkCountBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#efe7dd] text-[#5c3d2e]">0 món</span>
+      </div>
+
+      <div id="drinksGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Drink cards rendered by JS -->
+      </div>
+
+      <div id="emptyState" class="hidden rounded-2xl border border-dashed border-[#d7c9bb] bg-white/70 p-8 text-center">
+        <div class="text-4xl mb-2">🥤</div>
+        <h3 class="font-semibold text-[#2c1e16] mb-1">Chưa có món nào ở đây</h3>
+        <p class="text-sm text-[#7c6558] mb-4">Bạn có thể tự thêm món nước yêu thích và công thức riêng vào danh mục này.</p>
+        <button id="btnEmptyAdd" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition">
+          + Thêm món ngay
+        </button>
+      </div>
+    </section>
+
+    <!-- Right / Desktop Recipe Inspector Panel -->
+    <aside class="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-40">
+      <div id="desktopRecipePanel" class="rounded-2xl bg-white border border-[#e5dacd] shadow-sm p-5 min-h-[360px] flex flex-col">
+        <!-- Filled dynamically -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- Mobile / Tablet Recipe Modal -->
+  <div id="recipeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+      <div id="mobileRecipeContent" class="p-5 overflow-y-auto flex-1">
+        <!-- Filled dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Drink Modal -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-[#efe7dd] flex items-center justify-between">
+        <h2 id="formModalTitle" class="text-lg font-bold text-[#2c1e16]">Thêm món mới</h2>
+        <button id="btnCloseForm" type="button" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="drinkForm" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="fieldId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="fieldName" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Tên món *</label>
+            <input id="fieldName" type="text" required placeholder="Vd: Trà đào cam sả"
+              class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600" />
+          </div>
+          <div>
+            <label for="fieldCategory" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Danh mục *</label>
+            <select id="fieldCategory" required
+              class="w-full px-3 py-2 rounded-xl border border-[#dfd3c7] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600">
+              <option value="Trà">Trà</option>
+              <option value="Trà sữa">Trà sữa</option>
+              <option value="Nước ép">Nước ép</option>
+              <option value="Sữa khua">Sữa khua</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="fieldEmoji" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Biểu tượng</label>
+            <select id="fieldEmoji"
+              class="w-full px-3 py-2 rounded-xl border border-[#dfd3c7] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600">
+              <option value="🍵">🍵 Trà</option>
+              <option value="🧋">🧋 Trà sữa</option>
+              <option value="🍊">🍊 Nước ép</option>
+              <option value="🥛">🥛 Sữa</option>
+              <option value="🍑">🍑 Đào</option>
+              <option value="🍋">🍋 Chanh</option>
+              <option value="🍓">🍓 Dâu</option>
+              <option value="🥭">🥭 Xoài</option>
+              <option value="☕">☕ Cà phê</option>
+              <option value="🥥">🥥 Dừa</option>
+              <option value="🥤">🥤 Ly nước</option>
+              <option value="✨">✨ Khác</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label for="fieldNote" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Ghi chú nhanh</label>
+            <input id="fieldNote" type="text" placeholder="Vd: Ngon nhất khi uống lạnh, 50% đường"
+              class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600" />
+          </div>
+        </div>
+
+        <div>
+          <label for="fieldIngredients" class="block text-xs font-semibold text-[#5c3d2e] mb-1">
+            Nguyên liệu <span class="font-normal text-[#8d776a]">(mỗi dòng một nguyên liệu)</span>
+          </label>
+          <textarea id="fieldIngredients" rows="4" placeholder="- Cốt trà đen: 120ml&#10;- Nước đường: 20ml&#10;- Đào ngâm: 3 miếng&#10;- Đá viên: 1 ly"
+            class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600"></textarea>
+        </div>
+
+        <div>
+          <label for="fieldSteps" class="block text-xs font-semibold text-[#5c3d2e] mb-1">
+            Công thức / Cách pha chế <span class="font-normal text-[#8d776a]">(mỗi dòng một bước)</span>
+          </label>
+          <textarea id="fieldSteps" rows="4" placeholder="1. Ủ trà với nước sôi 90°C trong 10 phút rồi lọc lấy cốt.&#10;2. Cho trà, siro và đá vào bình lắc đều 10 giây.&#10;3. Rót ra ly và thêm topping."
+            class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-[#efe7dd]">
+          <button id="btnCancelForm" type="button"
+            class="px-4 py-2 rounded-xl border border-[#dfd3c7] text-sm font-medium text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+            Hủy
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-sm font-semibold shadow-sm transition">
+            Lưu món
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-[#2c1e16]">Sao lưu &amp; Quản lý dữ liệu</h3>
+        <button id="btnCloseBackup" type="button" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-[#7c6558]">Mọi món bạn thêm đều tự động lưu trên trình duyệt này. Bạn có thể tải file dự phòng hoặc nhập lại khi đổi thiết bị.</p>
+      <div class="grid grid-cols-1 gap-2.5">
+        <button id="btnExportJson" type="button"
+          class="w-full px-4 py-2.5 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-sm font-semibold transition">
+          Tải file sao lưu (.json)
+        </button>
+        <label class="w-full px-4 py-2.5 rounded-xl border border-[#dfd3c7] bg-[#faf7f2] hover:bg-[#f3ece4] text-center text-sm font-medium text-[#5c3d2e] cursor-pointer transition">
+          Nhập dữ liệu từ file (.json)
+          <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="btnResetSample" type="button"
+          class="w-full px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-medium transition">
+          Khôi phục menu mẫu ban đầu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
+      <h3 id="confirmTitle" class="text-base font-bold text-[#2c1e16]">Xác nhận xóa</h3>
+      <p id="confirmMessage" class="text-sm text-[#7c6558]">Bạn có chắc muốn xóa món này khỏi menu?</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-[#dfd3c7] text-sm font-medium text-[#5c3d2e] hover:bg-[#f3ece4]">
+          Không
+        </button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+          Xóa luôn
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#2c1e16] text-white text-sm font-medium shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'personal_drink_menu_v1';
+
+    const CATEGORIES = [
+      { id: 'Tất cả', label: 'Tất cả', icon: '🍹' },
+      { id: 'Trà', label: 'Trà', icon: '🍵' },
+      { id: 'Trà sữa', label: 'Trà sữa', icon: '🧋' },
+      { id: 'Nước ép', label: 'Nước ép', icon: '🍊' },
+      { id: 'Sữa khua', label: 'Sữa khua', icon: '🥛' },
+      { id: 'Khác', label: 'Khác', icon: '✨' }
+    ];
+
+    const CATEGORY_STYLES = {
+      'Trà': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      'Trà sữa': 'bg-amber-50 text-amber-800 border-amber-200',
+      'Nước ép': 'bg-orange-50 text-orange-800 border-orange-200',
+      'Sữa khua': 'bg-sky-50 text-sky-800 border-sky-200',
+      'Khác': 'bg-purple-50 text-purple-800 border-purple-200'
+    };
+
+    const SAMPLE_DRINKS = [
+      {
+        id: 'sample-1',
+        name: 'Trà đào cam sả',
+        category: 'Trà',
+        emoji: '🍑',
+        note: 'Thanh mát, thơm mùi sả và cam vàng',
+        ingredients: [
+          'Cốt trà đen: 120ml',
+          'Siro đào: 25ml',
+          'Nước đường: 15ml',
+          'Cam vàng: 2 lát',
+          'Sả cây đập dập: 1 nhánh',
+          'Đào ngâm: 3 miếng'
+        ],
+        steps: [
+          'Đun sả với nước sôi 5 phút rồi dùng nước đó ủ trà đen 10 phút.',
+          'Cho cốt trà, siro đào, nước đường và 1 lát cam dầm nhẹ vào bình lắc cùng đá.',
+          'Lắc đều 10 giây, rót ra ly và trang trí đào ngâm, lát cam, nhánh sả.'
+        ]
+      },
+      {
+        id: 'sample-2',
+        name: 'Trà sữa trân châu đường đen',
+        category: 'Trà sữa',
+        emoji: '🧋',
+        note: 'Béo thơm vị trà rang, trân châu dẻo',
+        ingredients: [
+          'Cốt hồng trà: 150ml',
+          'Bột sữa: 25g',
+          'Siro đường đen: 30ml',
+          'Trân châu đen: 1 vá'
+        ],
+        steps: [
+          'Hòa tan bột sữa vào cốt hồng trà khi còn nóng.',
+          'Quét siro đường đen quanh thành ly, cho trân châu vào đáy ly.',
+          'Thêm đá đầy ly rồi rót trà sữa đã ủ lạnh lên trên.'
+        ]
+      },
+      {
+        id: 'sample-3',
+        name: 'Nước ép cam cà rốt',
+        category: 'Nước ép',
+        emoji: '🍊',
+        note: 'Giàu vitamin, ngọt tự nhiên không cần đường',
+        ingredients: [
+          'Cam vàng: 2 quả',
+          'Cà rốt: 1 củ vừa',
+          'Mật ong (tùy chọn): 10ml',
+          'Đá viên: vừa đủ'
+        ],
+        steps: [
+          'Gọt vỏ cà rốt, cắt khúc rồi ép lấy nước.',
+          'Vắt nước cam tươi, hòa chung với nước ép cà rốt.',
+          'Thêm chút mật ong nếu thích ngọt, khuấy đều với đá và thưởng thức.'
+        ]
+      },
+      {
+        id: 'sample-4',
+        name: 'Sữa khua trân châu',
+        category: 'Sữa khua',
+        emoji: '🥛',
+        note: 'Món mẫu — bạn có thể bấm Sửa để điền công thức chuẩn của mình',
+        ingredients: [
+          'Sữa tươi không đường: 180ml',
+          'Sữa đặc: 25ml',
+          'Trân châu hoặc topping tùy thích: 1 phần'
+        ],
+        steps: [
+          'Khuấy đều sữa tươi và sữa đặc cho hòa quyện.',
+          'Cho đá và topping vào ly, rót hỗn hợp sữa lên trên.'
+        ]
+      },
+      {
+        id: 'sample-5',
+        name: 'Cà phê muối',
+        category: 'Khác',
+        emoji: '☕',
+        note: 'Đậm đà cà phê phin kết hợp kem mặn béo mịn',
+        ingredients: [
+          'Cà phê phin đậm đặc: 45ml',
+          'Sữa đặc: 20ml',
+          'Kem béo + muối hồng đánh bông: 40ml'
+        ],
+        steps: [
+          'Pha cà phê phin nóng, khuấy đều cùng sữa đặc.',
+          'Cho đá vào ly, rót cà phê lên rồi phủ lớp kem muối béo mịn.'
+        ]
+      }
+    ];
+
+    let drinks = [];
+    let activeCategory = 'Tất cả';
+    let searchQuery = '';
+    let selectedDrinkId = null;
+    let hoverPreviewEnabled = true;
+    let confirmCallback = null;
+
+    function loadDrinks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            drinks = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+      drinks = JSON.parse(JSON.stringify(SAMPLE_DRINKS));
+      saveDrinks();
+    }
+
+    function saveDrinks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(drinks));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getFilteredDrinks() {
+      const q = searchQuery.trim().toLowerCase();
+      return drinks.filter(d => {
+        const matchCat = activeCategory === 'Tất cả' || d.category === activeCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        const inName = d.name.toLowerCase().includes(q);
+        const inNote = (d.note || '').toLowerCase().includes(q);
+        const inIng = (d.ingredients || []).some(i => i.toLowerCase().includes(q));
+        return inName || inNote || inIng;
+      });
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === 'Tất cả'
+          ? drinks.length
+          : drinks.filter(d => d.category === cat.id).length;
+        const isActive = activeCategory === cat.id;
+        return `
+          <button type="button" data-cat="${escapeHtml(cat.id)}"
+            class="cat-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium border transition ${
+              isActive
+                ? 'bg-[#5c3d2e] text-white border-[#5c3d2e] shadow-xs'
+                : 'bg-white text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#f3ece4]'
+            }">
+            <span>${cat.icon}</span>
+            <span>${escapeHtml(cat.label)}</span>
+            <span class="text-xs px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-[#f3ece4] text-[#7c6558]'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderGrid() {
+      const list = getFilteredDrinks();
+      const grid = document.getElementById('drinksGrid');
+      const empty = document.getElementById('emptyState');
+      const heading = document.getElementById('sectionHeading');
+      const badge = document.getElementById('drinkCountBadge');
+
+      heading.textContent = activeCategory === 'Tất cả' ? 'Tất cả thức uống' : `Danh mục: ${activeCategory}`;
+      badge.textContent = `${list.length} món`;
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(drink => {
+        const isSelected = drink.id === selectedDrinkId;
+        const catStyle = CATEGORY_STYLES[drink.category] || CATEGORY_STYLES['Khác'];
+        const ingCount = (drink.ingredients || []).length;
+        const stepCount = (drink.steps || []).length;
+        return `
+          <article data-id="${escapeHtml(drink.id)}" tabindex="0"
+            class="drink-card cursor-pointer rounded-2xl bg-white border p-4 flex flex-col justify-between gap-3 ${
+              isSelected ? 'border-amber-600 ring-2 ring-amber-500/25' : 'border-[#e5dacd]'
+            }">
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-12 rounded-xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-2xl shrink-0">
+                ${escapeHtml(drink.emoji || '🥤')}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-[#2c1e16] text-base truncate">${escapeHtml(drink.name)}</h3>
+                </div>
+                <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle}">
+                  ${escapeHtml(drink.category)}
+                </span>
+                ${drink.note ? `<p class="mt-2 text-xs text-[#7c6558] line-clamp-2">${escapeHtml(drink.note)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-[#f3ece4] flex items-center justify-between text-xs text-[#8d776a]">
+              <span>${ingCount} nguyên liệu · ${stepCount} bước</span>
+              <span class="font-semibold text-amber-700">Xem công thức →</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function buildRecipeHtml(drink, isMobile = false) {
+      if (!drink) {
+        return `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-10 px-3">
+            <div class="w-14 h-14 rounded-2xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-3xl mb-3">📖</div>
+            <h3 class="font-bold text-[#2c1e16] mb-1">Chưa chọn món nào</h3>
+            <p class="text-sm text-[#7c6558]">Rê chuột hoặc bấm vào một món bên trái để xem nguyên liệu và công thức pha chế.</p>
+          </div>
+        `;
+      }
+
+      const catStyle = CATEGORY_STYLES[drink.category] || CATEGORY_STYLES['Khác'];
+      const ingredientsHtml = (drink.ingredients && drink.ingredients.length)
+        ? `<ul class="space-y-1.5">
+            ${drink.ingredients.map(item => `
+              <li class="flex items-start gap-2 text-sm text-[#3c2a20]">
+                <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0"></span>
+                <span>${escapeHtml(item)}</span>
+              </li>
+            `).join('')}
+          </ul>`
+        : `<p class="text-sm text-[#9a8478] italic">Chưa ghi nguyên liệu.</p>`;
+
+      const stepsHtml = (drink.steps && drink.steps.length)
+        ? `<ol class="space-y-2.5">
+            ${drink.steps.map((step, idx) => `
+              <li class="flex items-start gap-2.5 text-sm text-[#3c2a20]">
+                <span class="w-5 h-5 rounded-full bg-[#efe7dd] text-[#5c3d2e] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <span class="leading-relaxed">${escapeHtml(step)}</span>
+              </li>
+            `).join('')}
+          </ol>`
+        : `<p class="text-sm text-[#9a8478] italic">Chưa ghi các bước pha chế.</p>`;
+
+      return `
+        <div class="space-y-4 animate-fade-in">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-2xl shrink-0">
+                ${escapeHtml(drink.emoji || '🥤')}
+              </div>
+              <div class="min-w-0">
+                <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle} mb-1">
+                  ${escapeHtml(drink.category)}
+                </span>
+                <h2 class="text-lg font-bold text-[#2c1e16] leading-snug">${escapeHtml(drink.name)}</h2>
+              </div>
+            </div>
+            ${isMobile ? `
+              <button type="button" data-action="close-mobile-recipe" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            ` : ''}
+          </div>
+
+          ${drink.note ? `
+            <div class="px-3.5 py-2.5 rounded-xl bg-[#faf7f2] border border-[#efe7dd] text-xs text-[#6e5649]">
+              💡 ${escapeHtml(drink.note)}
+            </div>
+          ` : ''}
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-[#7c6558] mb-2">Nguyên liệu</h4>
+            ${ingredientsHtml}
+          </div>
+
+          <div class="pt-3 border-t border-[#f3ece4]">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-[#7c6558] mb-2">Công thức pha chế</h4>
+            ${stepsHtml}
+          </div>
+
+          <div class="pt-3 border-t border-[#f3ece4] flex items-center gap-2">
+            <button type="button" data-action="edit" data-id="${escapeHtml(drink.id)}"
+              class="flex-1 px-3.5 py-2 rounded-xl border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-sm font-semibold text-[#5c3d2e] transition">
+              ✏️ Sửa công thức
+            </button>
+            <button type="button" data-action="delete" data-id="${escapeHtml(drink.id)}"
+              class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-semibold transition">
+              🗑️ Xóa
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDesktopRecipe() {
+      const panel = document.getElementById('desktopRecipePanel');
+      const drink = drinks.find(d => d.id === selectedDrinkId) || null;
+      panel.innerHTML = buildRecipeHtml(drink, false);
+    }
+
+    function openMobileRecipe(drinkId) {
+      const drink = drinks.find(d => d.id === drinkId);
+      if (!drink) return;
+      document.getElementById('mobileRecipeContent').innerHTML = buildRecipeHtml(drink, true);
+      const modal = document.getElementById('recipeModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMobileRecipe() {
+      const modal = document.getElementById('recipeModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openFormModal(drink = null) {
+      const modal = document.getElementById('formModal');
+      const title = document.getElementById('formModalTitle');
+
+      if (drink) {
+        title.textContent = 'Chỉnh sửa món & công thức';
+        document.getElementById('fieldId').value = drink.id;
+        document.getElementById('fieldName').value = drink.name;
+        document.getElementById('fieldCategory').value = drink.category;
+        document.getElementById('fieldEmoji').value = drink.emoji || '🥤';
+        document.getElementById('fieldNote').value = drink.note || '';
+        document.getElementById('fieldIngredients').value = (drink.ingredients || []).join('\n');
+        document.getElementById('fieldSteps').value = (drink.steps || []).join('\n');
+      } else {
+        title.textContent = 'Thêm món mới';
+        document.getElementById('fieldId').value = '';
+        document.getElementById('drinkForm').reset();
+        if (activeCategory !== 'Tất cả') {
+          document.getElementById('fieldCategory').value = activeCategory;
+        }
+        const catDefaultEmoji = {
+          'Trà': '🍵',
+          'Trà sữa': '🧋',
+          'Nước ép': '🍊',
+          'Sữa khua': '🥛',
+          'Khác': '✨'
+        };
+        const chosenCat = document.getElementById('fieldCategory').value;
+        document.getElementById('fieldEmoji').value = catDefaultEmoji[chosenCat] || '🥤';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('fieldName').focus();
+    }
+
+    function closeFormModal() {
+      const modal = document.getElementById('formModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderGrid();
+      renderDesktopRecipe();
+    }
+
+    // Event Listeners
+    document.getElementById('categoryTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-tab');
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+      renderAll();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderGrid();
+    });
+
+    const gridEl = document.getElementById('drinksGrid');
+    gridEl.addEventListener('click', (e) => {
+      const card = e.target.closest('.drink-card');
+      if (!card) return;
+      const id = card.dataset.id;
+      selectedDrinkId = id;
+      renderGrid();
+      renderDesktopRecipe();
+      if (window.innerWidth < 1024) {
+        openMobileRecipe(id);
+      }
+    });
+
+    gridEl.addEventListener('mouseover', (e) => {
+      if (!hoverPreviewEnabled || window.innerWidth < 1024) return;
+      const card = e.target.closest('.drink-card');
+      if (!card) return;
+      const id = card.dataset.id;
+      if (selectedDrinkId !== id) {
+        selectedDrinkId = id;
+        renderDesktopRecipe();
+        document.querySelectorAll('.drink-card').forEach(el => {
+          const active = el.dataset.id === id;
+          el.classList.toggle('border-amber-600', active);
+          el.classList.toggle('ring-2', active);
+          el.classList.toggle('ring-amber-500/25', active);
+          el.classList.toggle('border-[#e5dacd]', !active);
+        });
+      }
+    });
+
+    document.getElementById('btnHoverMode').addEventListener('click', () => {
+      hoverPreviewEnabled = !hoverPreviewEnabled;
+      document.getElementById('hoverModeLabel').textContent = hoverPreviewEnabled ? 'Bật' : 'Tắt';
+      const dot = document.getElementById('hoverModeDot');
+      dot.classList.toggle('bg-emerald-500', hoverPreviewEnabled);
+      dot.classList.toggle('bg-gray-400', !hoverPreviewEnabled);
+      showToast(hoverPreviewEnabled ? 'Đã bật xem nhanh khi rê chuột' : 'Đã tắt xem nhanh khi rê chuột');
+    });
+
+    function handleRecipeAction(e) {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      if (action === 'close-mobile-recipe') {
+        closeMobileRecipe();
+        return;
+      }
+      const drink = drinks.find(d => d.id === id);
+      if (!drink) return;
+      if (action === 'edit') {
+        closeMobileRecipe();
+        openFormModal(drink);
+      } else if (action === 'delete') {
+        openConfirmModal('Xóa món nước', `Bạn có chắc muốn xóa "${drink.name}" khỏi menu không?`, () => {
+          drinks = drinks.filter(d => d.id !== id);
+          if (selectedDrinkId === id) {
+            selectedDrinkId = drinks[0] ? drinks[0].id : null;
+          }
+          saveDrinks();
+          closeMobileRecipe();
+          renderAll();
+          showToast('Đã xóa món khỏi menu');
+        });
+      }
+    }
+
+    document.getElementById('desktopRecipePanel').addEventListener('click', handleRecipeAction);
+    document.getElementById('mobileRecipeContent').addEventListener('click', handleRecipeAction);
+
+    document.getElementById('btnAddDrink').addEventListener('click', () => openFormModal(null));
+    document.getElementById('btnEmptyAdd').addEventListener('click', () => openFormModal(null));
+    document.getElementById('btnCloseForm').addEventListener('click', closeFormModal);
+    document.getElementById('btnCancelForm').addEventListener('click', closeFormModal);
+
+    document.getElementById('drinkForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('fieldId').value.trim();
+      const name = document.getElementById('fieldName').value.trim();
+      const category = document.getElementById('fieldCategory').value;
+      const emoji = document.getElementById('fieldEmoji').value;
+      const note = document.getElementById('fieldNote').value.trim();
+      const ingredients = document.getElementById('fieldIngredients').value
+        .split('\n')
+        .map(s => s.replace(/^[-*•]\s*/, '').trim())
+        .filter(Boolean);
+      const steps = document.getElementById('fieldSteps').value
+        .split('\n')
+        .map(s => s.replace(/^\d+[\.\)]\s*/, '').trim())
+        .filter(Boolean);
+
+      if (!name) return;
+
+      if (id) {
+        const idx = drinks.findIndex(d => d.id === id);
+        if (idx !== -1) {
+          drinks[idx] = { ...drinks[idx], name, category, emoji, note, ingredients, steps };
+          selectedDrinkId = id;
+          showToast(`Đã cập nhật "${name}"`);
+        }
+      } else {
+        const newDrink = {
+          id: 'drink-' + Date.now(),
+          name,
+          category,
+          emoji,
+          note,
+          ingredients,
+          steps
+        };
+        drinks.unshift(newDrink);
+        selectedDrinkId = newDrink.id;
+        activeCategory = category;
+        showToast(`Đã thêm "${name}" vào ${category}`);
+      }
+
+      saveDrinks();
+      closeFormModal();
+      renderAll();
+    });
+
+    // Backup / Restore
+    const backupModal = document.getElementById('backupModal');
+    document.getElementById('btnBackupMenu').addEventListener('click', () => {
+      backupModal.classList.remove('hidden');
+      backupModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseBackup').addEventListener('click', () => {
+      backupModal.classList.add('hidden');
+      backupModal.classList.remove('flex');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(drinks, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'menu-nuoc-cua-tui.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Đã tải file sao lưu');
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid format');
+          drinks = imported;
+          selectedDrinkId = drinks[0] ? drinks[0].id : null;
+          saveDrinks();
+          renderAll();
+          backupModal.classList.add('hidden');
+          backupModal.classList.remove('flex');
+          showToast('Đã nhập dữ liệu thành công');
+        } catch (err) {
+          showToast('File không hợp lệ');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnResetSample').addEventListener('click', () => {
+      backupModal.classList.add('hidden');
+      backupModal.classList.remove('flex');
+      openConfirmModal('Khôi phục menu mẫu', 'Thao tác này sẽ thay thế menu hiện tại bằng các món mẫu ban đầu. Bạn chắc chứ?', () => {
+        drinks = JSON.parse(JSON.stringify(SAMPLE_DRINKS));
+        selectedDrinkId = drinks[0].id;
+        activeCategory = 'Tất cả';
+        saveDrinks();
+        renderAll();
+        showToast('Đã khôi phục menu mẫu');
+      });
+    });
+
+    // Confirm modal actions
+    document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    // Backdrop clicks
+    [document.getElementById('recipeModal'), document.getElementById('formModal'), backupModal, document.getElementById('confirmModal')].forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+    });
+
+    // Init
+    loadDrinks();
+    if (drinks.length > 0) selectedDrinkId = drinks[0].id;
+    renderAll();
+  </script>
+</body>
+</html>
