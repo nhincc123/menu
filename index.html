@@ -36,6 +36,16 @@
     .animate-fade-in {
       animation: fadeSlideIn 0.18s ease-out forwards;
     }
+    @keyframes slideFromRight {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideFromLeft {
+      from { opacity: 0; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-slide-right { animation: slideFromRight 0.2s ease-out forwards; }
+    .animate-slide-left { animation: slideFromLeft 0.2s ease-out forwards; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -58,6 +68,12 @@
           class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
           <span id="hoverModeDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span>Rê chuột xem nhanh: <strong id="hoverModeLabel">Bật</strong></span>
+        </button>
+
+        <button id="btnViewMode" type="button" title="Đổi chế độ xem danh sách thẻ hoặc bảng menu tổng quan"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+          <span id="viewModeIcon">📋</span>
+          <span id="viewModeLabel" class="hidden xs:inline sm:inline">Menu tổng quan</span>
         </button>
 
         <button id="btnBackupMenu" type="button" title="Sao lưu / Khôi phục dữ liệu"
@@ -96,14 +112,21 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
     <!-- Left / Menu Grid -->
-    <section class="lg:col-span-7 xl:col-span-8 space-y-3">
+    <section id="menuSection" class="lg:col-span-7 xl:col-span-8 space-y-3 touch-pan-y">
       <div class="flex items-center justify-between">
-        <h2 id="sectionHeading" class="text-sm font-semibold uppercase tracking-wider text-[#7c6558]">Tất cả thức uống</h2>
+        <div class="flex items-center gap-2">
+          <h2 id="sectionHeading" class="text-sm font-semibold uppercase tracking-wider text-[#7c6558]">Tất cả thức uống</h2>
+          <span class="lg:hidden text-[11px] text-[#9a8478]">(lướt trái/phải đổi mục)</span>
+        </div>
         <span id="drinkCountBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#efe7dd] text-[#5c3d2e]">0 món</span>
       </div>
 
       <div id="drinksGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <!-- Drink cards rendered by JS -->
+      </div>
+
+      <div id="overviewBoard" class="hidden space-y-4">
+        <!-- Full menu overview rendered by JS -->
       </div>
 
       <div id="emptyState" class="hidden rounded-2xl border border-dashed border-[#d7c9bb] bg-white/70 p-8 text-center">
@@ -168,26 +191,15 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="space-y-3">
           <div>
-            <label for="fieldEmoji" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Biểu tượng</label>
-            <select id="fieldEmoji"
-              class="w-full px-3 py-2 rounded-xl border border-[#dfd3c7] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600">
-              <option value="🍵">🍵 Trà</option>
-              <option value="🧋">🧋 Trà sữa</option>
-              <option value="🍊">🍊 Nước ép</option>
-              <option value="🥛">🥛 Sữa</option>
-              <option value="🍑">🍑 Đào</option>
-              <option value="🍋">🍋 Chanh</option>
-              <option value="🍓">🍓 Dâu</option>
-              <option value="🥭">🥭 Xoài</option>
-              <option value="☕">☕ Cà phê</option>
-              <option value="🥥">🥥 Dừa</option>
-              <option value="🥤">🥤 Ly nước</option>
-              <option value="✨">✨ Khác</option>
-            </select>
+            <label class="block text-xs font-semibold text-[#5c3d2e] mb-1.5">Biểu tượng</label>
+            <input id="fieldEmoji" type="hidden" value="🥤" />
+            <div id="emojiPicker" class="flex flex-wrap gap-1.5 p-2 rounded-xl border border-[#dfd3c7] bg-[#faf7f2] max-h-28 overflow-y-auto">
+              <!-- Rendered by JS -->
+            </div>
           </div>
-          <div class="sm:col-span-3">
+          <div>
             <label for="fieldNote" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Ghi chú nhanh</label>
             <input id="fieldNote" type="text" placeholder="Vd: Ngon nhất khi uống lạnh, 50% đường"
               class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600" />
@@ -383,11 +395,20 @@
       }
     ];
 
+    const EMOJI_OPTIONS = [
+      '🍵', '🫖', '🧋', '☕', '🥛', '🥤', '🍹', '🍸', '🧃', '🧊',
+      '🍊', '🍋', '🍑', '🍓', '🥭', '🥥', '🍉', '🍍', '🍏', '🍎',
+      '🍇', '🫐', '🥝', '🍒', '🍈', '🍌', '🥑', '🍯', '🍫', '🍮',
+      '🧀', '🌿', '🌺', '✨'
+    ];
+
     let drinks = [];
     let activeCategory = 'Tất cả';
     let searchQuery = '';
     let selectedDrinkId = null;
     let hoverPreviewEnabled = true;
+    let viewMode = 'cards'; // 'cards' | 'overview'
+    let swipeDirection = null; // 'left' | 'right' | null
     let confirmCallback = null;
 
     function loadDrinks() {
@@ -469,10 +490,108 @@
       }).join('');
     }
 
+    function renderEmojiPicker(selectedEmoji) {
+      const picker = document.getElementById('emojiPicker');
+      document.getElementById('fieldEmoji').value = selectedEmoji;
+      picker.innerHTML = EMOJI_OPTIONS.map(em => {
+        const active = em === selectedEmoji;
+        return `
+          <button type="button" data-emoji="${em}"
+            class="emoji-btn w-9 h-9 rounded-lg text-lg flex items-center justify-center transition ${
+              active ? 'bg-[#5c3d2e] ring-2 ring-amber-500 scale-105 shadow-xs' : 'bg-white hover:bg-[#efe7dd] border border-[#e8dfd5]'
+            }">${em}</button>
+        `;
+      }).join('');
+    }
+
+    function renderOverviewBoard() {
+      const board = document.getElementById('overviewBoard');
+      const q = searchQuery.trim().toLowerCase();
+      const cats = CATEGORIES.filter(c => c.id !== 'Tất cả');
+      let totalShown = 0;
+
+      const sectionsHtml = cats.map(cat => {
+        const items = drinks.filter(d => {
+          if (d.category !== cat.id) return false;
+          if (!q) return true;
+          return d.name.toLowerCase().includes(q) ||
+            (d.note || '').toLowerCase().includes(q) ||
+            (d.ingredients || []).some(i => i.toLowerCase().includes(q));
+        });
+        totalShown += items.length;
+        if (q && items.length === 0) return '';
+
+        return `
+          <div class="rounded-2xl bg-white border border-[#e5dacd] overflow-hidden shadow-xs">
+            <div class="px-4 py-2.5 bg-[#faf5ee] border-b border-[#efe7dd] flex items-center justify-between">
+              <div class="flex items-center gap-2 font-bold text-sm text-[#2c1e16]">
+                <span>${cat.icon}</span>
+                <span>${escapeHtml(cat.label)}</span>
+              </div>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-[#e5dacd] text-[#7c6558]">${items.length}</span>
+            </div>
+            ${items.length ? `
+              <ul class="divide-y divide-[#f3ece4]">
+                ${items.map(d => {
+                  const isSel = d.id === selectedDrinkId;
+                  return `
+                    <li data-id="${escapeHtml(d.id)}"
+                      class="overview-item cursor-pointer px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-[#faf7f2] transition ${
+                        isSel ? 'bg-amber-50/70' : ''
+                      }">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-lg shrink-0">${escapeHtml(d.emoji || '🥤')}</span>
+                        <div class="min-w-0">
+                          <div class="font-semibold text-sm text-[#2c1e16] truncate">${escapeHtml(d.name)}</div>
+                          ${d.note ? `<div class="text-xs text-[#8d776a] truncate">${escapeHtml(d.note)}</div>` : ''}
+                        </div>
+                      </div>
+                      <span class="text-xs font-medium text-amber-700 shrink-0">Công thức →</span>
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+            ` : `<p class="px-4 py-3 text-xs text-[#9a8478] italic">Chưa có món trong mục này.</p>`}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('sectionHeading').textContent = 'Bảng Menu Tổng Quan';
+      document.getElementById('drinkCountBadge').textContent = `${totalShown} món`;
+      board.innerHTML = sectionsHtml || '';
+      document.getElementById('emptyState').classList.toggle('hidden', totalShown > 0);
+    }
+
     function renderGrid() {
-      const list = getFilteredDrinks();
       const grid = document.getElementById('drinksGrid');
+      const board = document.getElementById('overviewBoard');
       const empty = document.getElementById('emptyState');
+      const tabsNav = document.getElementById('categoryTabs');
+
+      if (viewMode === 'overview') {
+        grid.classList.add('hidden');
+        board.classList.remove('hidden');
+        tabsNav.classList.add('opacity-50', 'pointer-events-none');
+        renderOverviewBoard();
+        return;
+      }
+
+      board.classList.add('hidden');
+      grid.classList.remove('hidden');
+      tabsNav.classList.remove('opacity-50', 'pointer-events-none');
+
+      if (swipeDirection === 'left') {
+        grid.classList.remove('animate-slide-right', 'animate-slide-left');
+        void grid.offsetWidth;
+        grid.classList.add('animate-slide-right');
+      } else if (swipeDirection === 'right') {
+        grid.classList.remove('animate-slide-right', 'animate-slide-left');
+        void grid.offsetWidth;
+        grid.classList.add('animate-slide-left');
+      }
+      swipeDirection = null;
+
+      const list = getFilteredDrinks();
       const heading = document.getElementById('sectionHeading');
       const badge = document.getElementById('drinkCountBadge');
 
@@ -637,7 +756,7 @@
         document.getElementById('fieldId').value = drink.id;
         document.getElementById('fieldName').value = drink.name;
         document.getElementById('fieldCategory').value = drink.category;
-        document.getElementById('fieldEmoji').value = drink.emoji || '🥤';
+        renderEmojiPicker(drink.emoji || '🥤');
         document.getElementById('fieldNote').value = drink.note || '';
         document.getElementById('fieldIngredients').value = (drink.ingredients || []).join('\n');
         document.getElementById('fieldSteps').value = (drink.steps || []).join('\n');
@@ -656,7 +775,7 @@
           'Khác': '✨'
         };
         const chosenCat = document.getElementById('fieldCategory').value;
-        document.getElementById('fieldEmoji').value = catDefaultEmoji[chosenCat] || '🥤';
+        renderEmojiPicker(catDefaultEmoji[chosenCat] || '🥤');
       }
 
       modal.classList.remove('hidden');
@@ -735,6 +854,83 @@
         });
       }
     });
+
+    document.getElementById('emojiPicker').addEventListener('click', (e) => {
+      const btn = e.target.closest('.emoji-btn');
+      if (!btn) return;
+      renderEmojiPicker(btn.dataset.emoji);
+    });
+
+    document.getElementById('btnViewMode').addEventListener('click', () => {
+      viewMode = viewMode === 'cards' ? 'overview' : 'cards';
+      document.getElementById('viewModeIcon').textContent = viewMode === 'overview' ? '🃏' : '📋';
+      document.getElementById('viewModeLabel').textContent = viewMode === 'overview' ? 'Xem theo thẻ' : 'Menu tổng quan';
+      renderGrid();
+    });
+
+    const boardEl = document.getElementById('overviewBoard');
+    boardEl.addEventListener('click', (e) => {
+      const item = e.target.closest('.overview-item');
+      if (!item) return;
+      const id = item.dataset.id;
+      selectedDrinkId = id;
+      renderOverviewBoard();
+      renderDesktopRecipe();
+      if (window.innerWidth < 1024) {
+        openMobileRecipe(id);
+      }
+    });
+
+    boardEl.addEventListener('mouseover', (e) => {
+      if (!hoverPreviewEnabled || window.innerWidth < 1024) return;
+      const item = e.target.closest('.overview-item');
+      if (!item) return;
+      const id = item.dataset.id;
+      if (selectedDrinkId !== id) {
+        selectedDrinkId = id;
+        renderDesktopRecipe();
+      }
+    });
+
+    // Swipe left/right on menuSection to switch category
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchStartInsideScroll = false;
+    const menuSection = document.getElementById('menuSection');
+
+    menuSection.addEventListener('touchstart', (e) => {
+      if (viewMode !== 'cards' || e.touches.length !== 1) return;
+      const modalsOpen = ['recipeModal', 'formModal', 'backupModal', 'confirmModal']
+        .some(id => !document.getElementById(id).classList.contains('hidden'));
+      if (modalsOpen) return;
+      touchStartInsideScroll = !!e.target.closest('#categoryTabs');
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    menuSection.addEventListener('touchend', (e) => {
+      if (viewMode !== 'cards' || touchStartInsideScroll || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+
+      const idx = CATEGORIES.findIndex(c => c.id === activeCategory);
+      if (idx === -1) return;
+      if (dx < 0 && idx < CATEGORIES.length - 1) {
+        activeCategory = CATEGORIES[idx + 1].id;
+        swipeDirection = 'left';
+      } else if (dx > 0 && idx > 0) {
+        activeCategory = CATEGORIES[idx - 1].id;
+        swipeDirection = 'right';
+      } else {
+        return;
+      }
+      renderAll();
+      const activeTab = document.querySelector(`#categoryTabs button[data-cat="${CSS.escape(activeCategory)}"]`);
+      if (activeTab) {
+        activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }, { passive: true });
 
     document.getElementById('btnHoverMode').addEventListener('click', () => {
       hoverPreviewEnabled = !hoverPreviewEnabled;
