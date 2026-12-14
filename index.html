@@ -1319,11 +1319,25 @@
     document.getElementById('categoryTabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.cat-tab');
       if (!btn) return;
-      activeCategory = btn.dataset.cat;
+      const nextCat = btn.dataset.cat;
+      const tabs = getAllTabs();
+      const prevIdx = tabs.findIndex(c => c.id === activeCategory);
+      const nextIdx = tabs.findIndex(c => c.id === nextCat);
+      const isFar = prevIdx !== -1 && nextIdx !== -1 && Math.abs(nextIdx - prevIdx) > 1;
+      activeCategory = nextCat;
       renderCategories();
       updateSectionHeaderCount();
-      scrollCarouselToActive(false);
+      scrollCarouselToActive(isFar);
     });
+
+    // Auto-collapse expanded category bar when user scrolls or touches list below
+    const mainEl = document.querySelector('main');
+    mainEl.addEventListener('touchstart', () => {
+      if (catsExpanded) setCatsExpanded(false);
+    }, { passive: true });
+    mainEl.addEventListener('wheel', () => {
+      if (catsExpanded) setCatsExpanded(false);
+    }, { passive: true });
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
@@ -1686,7 +1700,6 @@
         };
         items.unshift(newItem);
         selectedItemId = newItem.id;
-        activeCategory = category;
         showToast(`Đã thêm "${name}" vào ${category}`);
       }
 
