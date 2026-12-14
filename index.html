@@ -146,16 +146,22 @@
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
     <!-- Left / Menu Grid & 2D Overview -->
     <section id="menuSection" class="lg:col-span-7 xl:col-span-8 space-y-3 touch-pan-y">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <h2 id="sectionHeading" class="text-sm font-semibold uppercase tracking-wider text-[#7c6558]">Tất cả món</h2>
-          <span id="swipeHint" class="lg:hidden text-[11px] text-[#9a8478]">(lướt trái/phải đổi mục)</span>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 id="sectionHeading" class="text-sm font-semibold uppercase tracking-wider text-[#7c6558] truncate">Tất cả món</h2>
+          <span id="swipeHint" class="lg:hidden text-[11px] text-[#9a8478] shrink-0">(lướt ngang đổi mục)</span>
         </div>
-        <span id="drinkCountBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#efe7dd] text-[#5c3d2e]">0 món</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnReorderItems" type="button" title="Đổi vị trí các món"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+            <span>↕️</span><span>Sắp xếp</span>
+          </button>
+          <span id="drinkCountBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#efe7dd] text-[#5c3d2e]">0 món</span>
+        </div>
       </div>
 
-      <div id="drinksGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 will-change-transform">
-        <!-- Cards rendered by JS -->
+      <div id="drinksCarousel" class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth" style="overscroll-behavior-x: contain;">
+        <!-- All category slides rendered side-by-side for instant 60fps native swipe -->
       </div>
 
       <div id="overviewBoard" class="hidden relative rounded-2xl border border-[#dfd3c7] bg-[#e7ddd0] overflow-hidden shadow-inner" style="height: 70vh; min-height: 440px;">
@@ -500,8 +506,9 @@
     let selectedItemId = null;
     let hoverPreviewEnabled = true;
     let viewMode = 'cards'; // 'cards' | 'overview'
-    let swipeDirection = null;
+    let reorderMode = false;
     let confirmCallback = null;
+    let isProgrammaticScroll = false;
 
     // 2D Pan & Zoom state
     let panX = 12;
@@ -794,84 +801,138 @@
       }
     }
 
-    function renderGrid() {
-      const grid = document.getElementById('drinksGrid');
+    function buildCardHtml(item, catItems, idxInCat) {
+      const isSelected = item.id === selectedItemId;
+      const catStyle = getCategoryStyle(item.category);
+      const ingCount = (item.ingredients || []).length;
+      const stepCount = (item.steps || []).length;
+      const canMoveUp = idxInCat > 0;
+      const canMoveDown = idxInCat < catItems.length - 1;
+      return `
+        <article data-id="${escapeHtml(item.id)}" tabindex="0"
+          class="drink-card cursor-pointer rounded-2xl bg-white border p-4 flex flex-col justify-between gap-3 ${
+            isSelected ? 'border-amber-600 ring-2 ring-amber-500/25' : 'border-[#e5dacd]'
+          }">
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-2xl shrink-0">
+              ${escapeHtml(item.emoji || '🥤')}
+            </div>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-bold text-[#2c1e16] text-base truncate">${escapeHtml(item.name)}</h3>
+              <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle}">
+                ${escapeHtml(item.category)}
+              </span>
+              ${item.note ? `<p class="mt-2 text-xs text-[#7c6558] line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+            </div>
+            ${reorderMode ? `
+              <div class="flex flex-col gap-1 shrink-0">
+                <button type="button" data-move-item="up" data-id="${escapeHtml(item.id)}" ${canMoveUp ? '' : 'disabled'}
+                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveUp ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}">▲</button>
+                <button type="button" data-move-item="down" data-id="${escapeHtml(item.id)}" ${canMoveDown ? '' : 'disabled'}
+                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveDown ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}">▼</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="pt-2.5 border-t border-[#f3ece4] flex items-center justify-between text-xs text-[#8d776a]">
+            <span>${ingCount} nguyên liệu · ${stepCount} bước</span>
+            <span class="font-semibold text-amber-700">Xem công thức →</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function updateSectionHeaderCount() {
+      const q = searchQuery.trim().toLowerCase();
+      const list = getItems().filter(d => {
+        const matchCat = activeCategory === 'Tất cả' || d.category === activeCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return d.name.toLowerCase().includes(q) ||
+          (d.note || '').toLowerCase().includes(q) ||
+          (d.ingredients || []).some(i => i.toLowerCase().includes(q));
+      });
+      document.getElementById('sectionHeading').textContent = activeCategory === 'Tất cả'
+        ? (appMode === 'drink' ? 'Tất cả thức uống' : 'Tất cả món nấu')
+        : `Danh mục: ${activeCategory}`;
+      document.getElementById('drinkCountBadge').textContent = `${list.length} món`;
+    }
+
+    function scrollCarouselToActive(instant = false) {
+      const carousel = document.getElementById('drinksCarousel');
+      if (!carousel) return;
+      const tabs = getAllTabs();
+      const idx = Math.max(0, tabs.findIndex(c => c.id === activeCategory));
+      const targetLeft = idx * carousel.clientWidth;
+      if (Math.abs(carousel.scrollLeft - targetLeft) < 2) return;
+      isProgrammaticScroll = true;
+      carousel.scrollTo({ left: targetLeft, behavior: instant ? 'auto' : 'smooth' });
+      clearTimeout(scrollCarouselToActive._t);
+      scrollCarouselToActive._t = setTimeout(() => { isProgrammaticScroll = false; }, 380);
+    }
+
+    function renderGrid(instantScroll = true) {
+      const carousel = document.getElementById('drinksCarousel');
       const board = document.getElementById('overviewBoard');
       const empty = document.getElementById('emptyState');
       const tabsNav = document.getElementById('categoryTabs');
       const swipeHint = document.getElementById('swipeHint');
+      const reorderBtn = document.getElementById('btnReorderItems');
 
       if (viewMode === 'overview') {
-        grid.classList.add('hidden');
+        carousel.classList.add('hidden');
         board.classList.remove('hidden');
         tabsNav.classList.add('opacity-50', 'pointer-events-none');
         swipeHint.classList.add('hidden');
+        reorderBtn.classList.add('hidden');
         renderOverviewBoard();
         return;
       }
 
       board.classList.add('hidden');
-      grid.classList.remove('hidden');
+      carousel.classList.remove('hidden');
+      empty.classList.add('hidden');
       tabsNav.classList.remove('opacity-50', 'pointer-events-none');
       swipeHint.classList.remove('hidden');
+      reorderBtn.classList.remove('hidden');
 
-      if (swipeDirection === 'left') {
-        grid.classList.remove('animate-slide-right', 'animate-slide-left');
-        void grid.offsetWidth;
-        grid.classList.add('animate-slide-right');
-      } else if (swipeDirection === 'right') {
-        grid.classList.remove('animate-slide-right', 'animate-slide-left');
-        void grid.offsetWidth;
-        grid.classList.add('animate-slide-left');
-      }
-      swipeDirection = null;
+      const q = searchQuery.trim().toLowerCase();
+      const allItems = getItems();
+      const tabs = getAllTabs();
 
-      const list = getFilteredItems();
-      const heading = document.getElementById('sectionHeading');
-      const badge = document.getElementById('drinkCountBadge');
+      carousel.innerHTML = tabs.map(tab => {
+        const list = allItems.filter(d => {
+          const matchCat = tab.id === 'Tất cả' || d.category === tab.id;
+          if (!matchCat) return false;
+          if (!q) return true;
+          return d.name.toLowerCase().includes(q) ||
+            (d.note || '').toLowerCase().includes(q) ||
+            (d.ingredients || []).some(i => i.toLowerCase().includes(q));
+        });
 
-      heading.textContent = activeCategory === 'Tất cả'
-        ? (appMode === 'drink' ? 'Tất cả thức uống' : 'Tất cả món nấu')
-        : `Danh mục: ${activeCategory}`;
-      badge.textContent = `${list.length} món`;
-
-      if (list.length === 0) {
-        grid.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-
-      empty.classList.add('hidden');
-      grid.innerHTML = list.map(item => {
-        const isSelected = item.id === selectedItemId;
-        const catStyle = getCategoryStyle(item.category);
-        const ingCount = (item.ingredients || []).length;
-        const stepCount = (item.steps || []).length;
         return `
-          <article data-id="${escapeHtml(item.id)}" tabindex="0"
-            class="drink-card cursor-pointer rounded-2xl bg-white border p-4 flex flex-col justify-between gap-3 ${
-              isSelected ? 'border-amber-600 ring-2 ring-amber-500/25' : 'border-[#e5dacd]'
-            }">
-            <div class="flex items-start gap-3">
-              <div class="w-12 h-12 rounded-xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-2xl shrink-0">
-                ${escapeHtml(item.emoji || '🥤')}
+          <div class="w-full shrink-0 snap-start snap-always px-0.5">
+            ${list.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                ${list.map((item, idx) => buildCardHtml(item, list, idx)).join('')}
               </div>
-              <div class="min-w-0 flex-1">
-                <h3 class="font-bold text-[#2c1e16] text-base truncate">${escapeHtml(item.name)}</h3>
-                <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle}">
-                  ${escapeHtml(item.category)}
-                </span>
-                ${item.note ? `<p class="mt-2 text-xs text-[#7c6558] line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+            ` : `
+              <div class="rounded-2xl border border-dashed border-[#d7c9bb] bg-white/70 p-8 text-center">
+                <div class="text-4xl mb-2">${escapeHtml(tab.icon || '🥤')}</div>
+                <h3 class="font-semibold text-[#2c1e16] mb-1">Chưa có món nào trong "${escapeHtml(tab.label)}"</h3>
+                <p class="text-sm text-[#7c6558] mb-4">Bạn có thể tự thêm món yêu thích vào danh mục này.</p>
+                <button type="button" data-quick-add="${escapeHtml(tab.id)}"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition">
+                  + Thêm món ngay
+                </button>
               </div>
-            </div>
-
-            <div class="pt-2.5 border-t border-[#f3ece4] flex items-center justify-between text-xs text-[#8d776a]">
-              <span>${ingCount} nguyên liệu · ${stepCount} bước</span>
-              <span class="font-semibold text-amber-700">Xem công thức →</span>
-            </div>
-          </article>
+            `}
+          </div>
         `;
       }).join('');
+
+      updateSectionHeaderCount();
+      requestAnimationFrame(() => scrollCarouselToActive(instantScroll));
     }
 
     function buildRecipeHtml(item, isMobile = false) {
@@ -1032,21 +1093,30 @@
       const listEl = document.getElementById('catManagerList');
       const cats = getModeCategories();
       const items = getItems();
-      listEl.innerHTML = cats.map(c => {
+      listEl.innerHTML = cats.map((c, idx) => {
         const count = items.filter(d => d.category === c.id).length;
+        const canUp = idx > 0;
+        const canDown = idx < cats.length - 1;
+        const canDel = cats.length > 1;
         return `
           <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#e5dacd] bg-white">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-lg">${escapeHtml(c.icon || '✨')}</span>
               <span class="font-semibold text-sm text-[#2c1e16] truncate">${escapeHtml(c.label)}</span>
-              <span class="text-xs text-[#8d776a]">(${count} món)</span>
+              <span class="text-xs text-[#8d776a]">(${count})</span>
             </div>
-            ${c.locked ? `<span class="text-[11px] text-[#9a8478] px-2">Mặc định</span>` : `
-              <button type="button" data-del-cat="${escapeHtml(c.id)}"
-                class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition">
-                Xóa
-              </button>
-            `}
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-move-cat="up" data-cat-idx="${idx}" ${canUp ? '' : 'disabled'}
+                class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canUp ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
+              <button type="button" data-move-cat="down" data-cat-idx="${idx}" ${canDown ? '' : 'disabled'}
+                class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canDown ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Xuống">▼</button>
+              ${canDel ? `
+                <button type="button" data-del-cat="${escapeHtml(c.id)}"
+                  class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition ml-0.5">
+                  Xóa
+                </button>
+              ` : ''}
+            </div>
           </li>
         `;
       }).join('');
@@ -1110,26 +1180,98 @@
       const btn = e.target.closest('.cat-tab');
       if (!btn) return;
       activeCategory = btn.dataset.cat;
-      renderAll();
+      renderCategories();
+      updateSectionHeaderCount();
+      scrollCarouselToActive(false);
     });
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
-      renderGrid();
+      renderGrid(true);
     });
 
-    const gridEl = document.getElementById('drinksGrid');
-    gridEl.addEventListener('click', (e) => {
+    document.getElementById('btnReorderItems').addEventListener('click', () => {
+      reorderMode = !reorderMode;
+      const btn = document.getElementById('btnReorderItems');
+      btn.classList.toggle('bg-[#5c3d2e]', reorderMode);
+      btn.classList.toggle('text-white', reorderMode);
+      btn.classList.toggle('border-[#5c3d2e]', reorderMode);
+      btn.classList.toggle('bg-white', !reorderMode);
+      btn.classList.toggle('text-[#5c3d2e]', !reorderMode);
+      renderGrid(true);
+      showToast(reorderMode ? 'Bấm ▲ ▼ trên thẻ để đổi vị trí món' : 'Đã xong sắp xếp');
+    });
+
+    const carouselEl = document.getElementById('drinksCarousel');
+    let carouselScrollRaf = null;
+    carouselEl.addEventListener('scroll', () => {
+      if (isProgrammaticScroll || viewMode !== 'cards') return;
+      if (carouselScrollRaf) cancelAnimationFrame(carouselScrollRaf);
+      carouselScrollRaf = requestAnimationFrame(() => {
+        const w = carouselEl.clientWidth;
+        if (!w) return;
+        const idx = Math.round(carouselEl.scrollLeft / w);
+        const tabs = getAllTabs();
+        if (tabs[idx] && tabs[idx].id !== activeCategory) {
+          activeCategory = tabs[idx].id;
+          renderCategories();
+          updateSectionHeaderCount();
+          const activeTab = document.querySelector(`#categoryTabs button[data-cat="${CSS.escape(activeCategory)}"]`);
+          if (activeTab) {
+            activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          }
+        }
+      });
+    }, { passive: true });
+
+    carouselEl.addEventListener('click', (e) => {
+      const quickAdd = e.target.closest('button[data-quick-add]');
+      if (quickAdd) {
+        openFormModal(null);
+        return;
+      }
+      const moveBtn = e.target.closest('button[data-move-item]');
+      if (moveBtn) {
+        e.stopPropagation();
+        const dir = moveBtn.dataset.moveItem;
+        const id = moveBtn.dataset.id;
+        const items = getItems();
+        const q = searchQuery.trim().toLowerCase();
+        const visibleList = items.filter(d => {
+          const matchCat = activeCategory === 'Tất cả' || d.category === activeCategory;
+          if (!matchCat) return false;
+          if (!q) return true;
+          return d.name.toLowerCase().includes(q) || (d.note || '').toLowerCase().includes(q) || (d.ingredients || []).some(i => i.toLowerCase().includes(q));
+        });
+        const vIdx = visibleList.findIndex(d => d.id === id);
+        const swapWith = dir === 'up' ? visibleList[vIdx - 1] : visibleList[vIdx + 1];
+        if (swapWith) {
+          const a = items.findIndex(d => d.id === id);
+          const b = items.findIndex(d => d.id === swapWith.id);
+          if (a !== -1 && b !== -1) {
+            [items[a], items[b]] = [items[b], items[a]];
+            saveCurrentItems();
+            renderGrid(true);
+          }
+        }
+        return;
+      }
       const card = e.target.closest('.drink-card');
       if (!card) return;
       const id = card.dataset.id;
       selectedItemId = id;
-      renderGrid();
+      document.querySelectorAll('.drink-card').forEach(el => {
+        const active = el.dataset.id === id;
+        el.classList.toggle('border-amber-600', active);
+        el.classList.toggle('ring-2', active);
+        el.classList.toggle('ring-amber-500/25', active);
+        el.classList.toggle('border-[#e5dacd]', !active);
+      });
       renderDesktopRecipe();
       if (window.innerWidth < 1024) openMobileRecipe(id);
     });
 
-    gridEl.addEventListener('mouseover', (e) => {
+    carouselEl.addEventListener('mouseover', (e) => {
       if (!hoverPreviewEnabled || window.innerWidth < 1024) return;
       const card = e.target.closest('.drink-card');
       if (!card) return;
@@ -1289,77 +1431,7 @@
       }
     });
 
-    // Smooth Finger-Following Swipe on Cards Mode
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let isSwipingCards = false;
-    let swipeLockedAxis = null;
-    const menuSection = document.getElementById('menuSection');
 
-    menuSection.addEventListener('touchstart', (e) => {
-      if (viewMode !== 'cards' || e.touches.length !== 1) return;
-      const modalsOpen = ['recipeModal', 'formModal', 'catModal', 'backupModal', 'confirmModal']
-        .some(id => !document.getElementById(id).classList.contains('hidden'));
-      if (modalsOpen || e.target.closest('#categoryTabs')) return;
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-      isSwipingCards = true;
-      swipeLockedAxis = null;
-      gridEl.style.transition = 'none';
-    }, { passive: true });
-
-    menuSection.addEventListener('touchmove', (e) => {
-      if (!isSwipingCards || viewMode !== 'cards' || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - touchStartX;
-      const dy = e.touches[0].clientY - touchStartY;
-      if (!swipeLockedAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        swipeLockedAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
-      }
-      if (swipeLockedAxis === 'x') {
-        const damped = dx * 0.36;
-        const fade = Math.max(0.55, 1 - Math.abs(dx) / 420);
-        gridEl.style.transform = `translate3d(${damped}px, 0, 0)`;
-        gridEl.style.opacity = String(fade);
-      }
-    }, { passive: true });
-
-    menuSection.addEventListener('touchend', (e) => {
-      if (!isSwipingCards || viewMode !== 'cards' || e.changedTouches.length !== 1) return;
-      isSwipingCards = false;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-
-      if (swipeLockedAxis !== 'x' || Math.abs(dx) < 52) {
-        gridEl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
-        gridEl.style.transform = 'translate3d(0, 0, 0)';
-        gridEl.style.opacity = '1';
-        return;
-      }
-
-      const tabs = getAllTabs();
-      const idx = tabs.findIndex(c => c.id === activeCategory);
-      if (idx === -1) return;
-      if (dx < 0 && idx < tabs.length - 1) {
-        activeCategory = tabs[idx + 1].id;
-        swipeDirection = 'left';
-      } else if (dx > 0 && idx > 0) {
-        activeCategory = tabs[idx - 1].id;
-        swipeDirection = 'right';
-      } else {
-        gridEl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
-        gridEl.style.transform = 'translate3d(0, 0, 0)';
-        gridEl.style.opacity = '1';
-        return;
-      }
-
-      gridEl.style.transition = 'none';
-      gridEl.style.transform = 'translate3d(0, 0, 0)';
-      gridEl.style.opacity = '1';
-      renderAll();
-      const activeTab = document.querySelector(`#categoryTabs button[data-cat="${CSS.escape(activeCategory)}"]`);
-      if (activeTab) {
-        activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      }
-    }, { passive: true });
 
     document.getElementById('btnHoverMode').addEventListener('click', () => {
       hoverPreviewEnabled = !hoverPreviewEnabled;
@@ -1482,17 +1554,38 @@
     });
 
     document.getElementById('catManagerList').addEventListener('click', (e) => {
+      const moveBtn = e.target.closest('button[data-move-cat]');
+      if (moveBtn) {
+        const dir = moveBtn.dataset.moveCat;
+        const idx = Number(moveBtn.dataset.catIdx);
+        const cats = getModeCategories();
+        const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+        if (swapIdx >= 0 && swapIdx < cats.length) {
+          [cats[idx], cats[swapIdx]] = [cats[swapIdx], cats[idx]];
+          saveCategories();
+          renderCatManagerList();
+          renderAll();
+        }
+        return;
+      }
+
       const btn = e.target.closest('button[data-del-cat]');
       if (!btn) return;
       const catId = btn.dataset.delCat;
+      const cats = getModeCategories();
+      if (cats.length <= 1) {
+        showToast('Phải giữ lại ít nhất 1 danh mục');
+        return;
+      }
+      const fallbackCat = cats.find(c => c.id !== catId && c.id === 'Khác')?.id || cats.find(c => c.id !== catId).id;
       const items = getItems();
       const affected = items.filter(d => d.category === catId).length;
       const msg = affected > 0
-        ? `Danh mục "${catId}" đang có ${affected} món. Xóa sẽ chuyển các món đó sang mục "Khác". Tiếp tục?`
+        ? `Danh mục "${catId}" đang có ${affected} món. Xóa sẽ chuyển các món đó sang mục "${fallbackCat}". Tiếp tục?`
         : `Bạn có chắc muốn xóa danh mục "${catId}" không?`;
       openConfirmModal('Xóa danh mục', msg, () => {
         if (affected > 0) {
-          items.forEach(d => { if (d.category === catId) d.category = 'Khác'; });
+          items.forEach(d => { if (d.category === catId) d.category = fallbackCat; });
           saveCurrentItems();
         }
         customCategories[appMode] = customCategories[appMode].filter(c => c.id !== catId);
