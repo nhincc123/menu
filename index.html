@@ -125,6 +125,10 @@
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#5c3d2e] text-xs font-semibold transition">
               <span>📁 Danh mục</span>
             </button>
+            <button id="btnManageSizes" type="button"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#5c3d2e] text-xs font-semibold transition">
+              <span>🥤 Size ly</span>
+            </button>
             <button id="btnBackupMenu" type="button"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#7c6558] text-xs font-medium transition">
               <span>💾 Sao lưu</span>
@@ -282,9 +286,19 @@
           </div>
         </div>
 
+        <div id="formSizeSection" class="p-3 rounded-xl bg-[#faf7f2] border border-[#e5dacd] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#5c3d2e]">Công thức theo Size:</span>
+            <span class="text-[11px] text-[#8d776a]">Chọn từng size để nhập riêng</span>
+          </div>
+          <div id="formSizeTabs" class="flex flex-wrap gap-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
         <div>
           <label for="fieldIngredients" class="block text-xs font-semibold text-[#5c3d2e] mb-1">
-            Nguyên liệu <span class="font-normal text-[#8d776a]">(mỗi dòng một nguyên liệu)</span>
+            Nguyên liệu <span id="formSizeIngLabel" class="font-bold text-amber-700"></span> <span class="font-normal text-[#8d776a]">(mỗi dòng một nguyên liệu)</span>
           </label>
           <textarea id="fieldIngredients" rows="4" placeholder="- Cốt trà đen: 120ml&#10;- Nước đường: 20ml&#10;- Đào ngâm: 3 miếng"
             class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600"></textarea>
@@ -350,6 +364,35 @@
     </div>
   </div>
 
+  <!-- Manage Sizes Modal -->
+  <div id="sizeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-[#efe7dd] flex items-center justify-between">
+        <h3 id="sizeModalTitle" class="text-base font-bold text-[#2c1e16]">Quản lý Size ly / Phần</h3>
+        <button id="btnCloseSize" type="button" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <form id="addSizeForm" class="flex gap-2 p-3 rounded-xl bg-[#faf7f2] border border-[#e5dacd]">
+          <input id="newSizeName" type="text" required placeholder="Vd: 350ml, 1 Lít, Size L..."
+            class="flex-1 px-3 py-2 rounded-xl border border-[#dfd3c7] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+          <button type="submit"
+            class="px-3.5 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-xs font-bold transition shrink-0">
+            Thêm
+          </button>
+        </form>
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-[#7c6558] mb-2">Các size hiện có</div>
+          <ul id="sizeManagerList" class="space-y-2">
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Backup / Restore Modal -->
   <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
@@ -402,6 +445,12 @@
     const STORAGE_KEY = 'personal_drink_menu_v1';
     const COOKING_STORAGE_KEY = 'personal_cooking_menu_v1';
     const CATEGORIES_STORAGE_KEY = 'personal_menu_categories_v1';
+    const SIZES_STORAGE_KEY = 'personal_menu_sizes_v1';
+
+    const DEFAULT_SIZES = {
+      drink: ['500ml', '700ml'],
+      food: ['Nhỏ', 'Lớn']
+    };
 
     const DEFAULT_CATEGORIES = {
       drink: [
@@ -526,6 +575,9 @@
     let drinks = [];
     let foods = [];
     let customCategories = { drink: [], food: [] };
+    let customSizes = { drink: ['500ml', '700ml'], food: ['Nhỏ', 'Lớn'] };
+    let formDraftSizeRecipes = {};
+    let formActiveSize = '500ml';
     let activeCategory = 'Tất cả';
     let searchQuery = '';
     let selectedItemId = null;
@@ -575,6 +627,57 @@
       } catch (e) {
         customCategories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
       }
+
+      try {
+        const rawSizes = localStorage.getItem(SIZES_STORAGE_KEY);
+        if (rawSizes) {
+          const parsed = JSON.parse(rawSizes);
+          customSizes = {
+            drink: Array.isArray(parsed.drink) ? parsed.drink : [...DEFAULT_SIZES.drink],
+            food: Array.isArray(parsed.food) ? parsed.food : [...DEFAULT_SIZES.food]
+          };
+        } else {
+          customSizes = JSON.parse(JSON.stringify(DEFAULT_SIZES));
+        }
+      } catch (e) {
+        customSizes = JSON.parse(JSON.stringify(DEFAULT_SIZES));
+      }
+    }
+
+    function saveSizes() {
+      try {
+        localStorage.setItem(SIZES_STORAGE_KEY, JSON.stringify(customSizes));
+      } catch (e) { /* ignore */ }
+    }
+
+    function getModeSizes() {
+      return customSizes[appMode] || [];
+    }
+
+    function getActiveSizeForItem(item) {
+      const sizes = getModeSizes();
+      if (!sizes.length) return null;
+      if (item.selectedSize && sizes.includes(item.selectedSize)) return item.selectedSize;
+      return sizes[0];
+    }
+
+    function getItemRecipeForSize(item, size) {
+      if (size && item.sizeRecipes && item.sizeRecipes[size]) {
+        const sr = item.sizeRecipes[size];
+        const hasData = (sr.ingredients && sr.ingredients.length) || (sr.steps && sr.steps.length);
+        if (hasData) {
+          return {
+            ingredients: sr.ingredients || [],
+            steps: sr.steps || [],
+            isFallback: false
+          };
+        }
+      }
+      return {
+        ingredients: item.ingredients || [],
+        steps: item.steps || [],
+        isFallback: !!(size && item.sizeRecipes && Object.keys(item.sizeRecipes).length > 0)
+      };
     }
 
     function saveCurrentItems() {
@@ -835,11 +938,28 @@
     function buildCardHtml(item, catItems, idxInCat) {
       const isSelected = item.id === selectedItemId;
       const catStyle = getCategoryStyle(item.category);
-      const ingCount = (item.ingredients || []).length;
-      const stepCount = (item.steps || []).length;
+      const sizes = getModeSizes();
+      const activeSize = getActiveSizeForItem(item);
+      const recipe = getItemRecipeForSize(item, activeSize);
+      const ingCount = recipe.ingredients.length;
+      const stepCount = recipe.steps.length;
       const canMoveUp = idxInCat > 0;
       const canMoveDown = idxInCat < catItems.length - 1;
       const cats = getModeCategories();
+
+      const sizePillsHtml = sizes.length ? `
+        <div class="flex flex-wrap justify-end gap-1 shrink-0" data-stop-card="true">
+          ${sizes.map(sz => {
+            const isSz = sz === activeSize;
+            return `<button type="button" data-card-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
+              class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${
+                isSz
+                  ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
+                  : 'bg-[#faf7f2] text-[#7c6558] border-[#dfd3c7] hover:bg-[#efe7dd]'
+              }">${escapeHtml(sz)}</button>`;
+          }).join('')}
+        </div>
+      ` : '';
 
       return `
         <article data-id="${escapeHtml(item.id)}" tabindex="0"
@@ -851,7 +971,10 @@
               ${escapeHtml(item.emoji || '🥤')}
             </div>
             <div class="min-w-0 flex-1">
-              <h3 class="font-bold text-[#2c1e16] text-base truncate">${escapeHtml(item.name)}</h3>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-bold text-[#2c1e16] text-base leading-snug truncate">${escapeHtml(item.name)}</h3>
+                ${sizePillsHtml}
+              </div>
               <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle}">
                 ${escapeHtml(item.category)}
               </span>
@@ -986,9 +1109,27 @@
       }
 
       const catStyle = getCategoryStyle(item.category);
-      const ingredientsHtml = (item.ingredients && item.ingredients.length)
+      const sizes = getModeSizes();
+      const activeSize = getActiveSizeForItem(item);
+      const recipe = getItemRecipeForSize(item, activeSize);
+
+      const recipeSizeHtml = sizes.length ? `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-[#7c6558] mr-1">Size:</span>
+          ${sizes.map(sz => `
+            <button type="button" data-recipe-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
+              class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${
+                sz === activeSize
+                  ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
+                  : 'bg-[#faf7f2] text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#efe7dd]'
+              }">${escapeHtml(sz)}</button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const ingredientsHtml = recipe.ingredients.length
         ? `<ul class="space-y-1.5">
-            ${item.ingredients.map(ing => `
+            ${recipe.ingredients.map(ing => `
               <li class="flex items-start gap-2 text-sm text-[#3c2a20]">
                 <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0"></span>
                 <span>${escapeHtml(ing)}</span>
@@ -997,9 +1138,9 @@
           </ul>`
         : `<p class="text-sm text-[#9a8478] italic">Chưa ghi nguyên liệu.</p>`;
 
-      const stepsHtml = (item.steps && item.steps.length)
+      const stepsHtml = recipe.steps.length
         ? `<ol class="space-y-2.5">
-            ${item.steps.map((step, idx) => `
+            ${recipe.steps.map((step, idx) => `
               <li class="flex items-start gap-2.5 text-sm text-[#3c2a20]">
                 <span class="w-5 h-5 rounded-full bg-[#efe7dd] text-[#5c3d2e] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
                 <span class="leading-relaxed">${escapeHtml(step)}</span>
@@ -1030,6 +1171,8 @@
               </button>
             ` : ''}
           </div>
+
+          ${recipeSizeHtml}
 
           ${item.note ? `
             <div class="px-3.5 py-2.5 rounded-xl bg-[#faf7f2] border border-[#efe7dd] text-xs text-[#6e5649]">
@@ -1095,9 +1238,63 @@
       }
     }
 
+    function syncCurrentFormSizeDraft() {
+      if (!formActiveSize) return;
+      const ings = document.getElementById('fieldIngredients').value
+        .split('\n')
+        .map(s => s.replace(/^[-*•]\s*/, '').trim())
+        .filter(Boolean);
+      const stps = document.getElementById('fieldSteps').value
+        .split('\n')
+        .map(s => s.replace(/^\d+[\.\)]\s*/, '').trim())
+        .filter(Boolean);
+      formDraftSizeRecipes[formActiveSize] = { ingredients: ings, steps: stps };
+    }
+
+    function renderFormSizeTabs() {
+      const sizes = getModeSizes();
+      const sec = document.getElementById('formSizeSection');
+      const tabsEl = document.getElementById('formSizeTabs');
+      const labelEl = document.getElementById('formSizeIngLabel');
+
+      if (!sizes.length) {
+        sec.classList.add('hidden');
+        labelEl.textContent = '';
+        return;
+      }
+
+      sec.classList.remove('hidden');
+      if (!sizes.includes(formActiveSize)) formActiveSize = sizes[0];
+      labelEl.textContent = `(${formActiveSize})`;
+
+      tabsEl.innerHTML = sizes.map(sz => {
+        const active = sz === formActiveSize;
+        const hasData = formDraftSizeRecipes[sz] && (formDraftSizeRecipes[sz].ingredients.length || formDraftSizeRecipes[sz].steps.length);
+        return `
+          <button type="button" data-form-size="${escapeHtml(sz)}"
+            class="px-3 py-1 rounded-full text-xs font-bold border transition flex items-center gap-1 ${
+              active
+                ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
+                : 'bg-white text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#efe7dd]'
+            }">
+            <span>${escapeHtml(sz)}</span>
+            ${hasData ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-amber-300' : 'bg-emerald-500'}"></span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function loadFormSizeFields(size) {
+      const draft = formDraftSizeRecipes[size] || { ingredients: [], steps: [] };
+      document.getElementById('fieldIngredients').value = (draft.ingredients || []).join('\n');
+      document.getElementById('fieldSteps').value = (draft.steps || []).join('\n');
+    }
+
     function openFormModal(item = null) {
       const modal = document.getElementById('formModal');
       const title = document.getElementById('formModalTitle');
+      const sizes = getModeSizes();
+      formDraftSizeRecipes = {};
 
       if (item) {
         title.textContent = 'Chỉnh sửa món & công thức';
@@ -1106,8 +1303,29 @@
         populateFormCategories(item.category);
         renderEmojiPicker(item.emoji || (appMode === 'drink' ? '🥤' : '🍛'));
         document.getElementById('fieldNote').value = item.note || '';
-        document.getElementById('fieldIngredients').value = (item.ingredients || []).join('\n');
-        document.getElementById('fieldSteps').value = (item.steps || []).join('\n');
+
+        if (item.sizeRecipes) {
+          Object.keys(item.sizeRecipes).forEach(sz => {
+            formDraftSizeRecipes[sz] = {
+              ingredients: [...(item.sizeRecipes[sz].ingredients || [])],
+              steps: [...(item.sizeRecipes[sz].steps || [])]
+            };
+          });
+        }
+        if (sizes.length && !formDraftSizeRecipes[sizes[0]]) {
+          formDraftSizeRecipes[sizes[0]] = {
+            ingredients: [...(item.ingredients || [])],
+            steps: [...(item.steps || [])]
+          };
+        }
+        formActiveSize = getActiveSizeForItem(item) || sizes[0] || '';
+        renderFormSizeTabs();
+        if (formActiveSize) {
+          loadFormSizeFields(formActiveSize);
+        } else {
+          document.getElementById('fieldIngredients').value = (item.ingredients || []).join('\n');
+          document.getElementById('fieldSteps').value = (item.steps || []).join('\n');
+        }
       } else {
         title.textContent = appMode === 'drink' ? 'Thêm món nước mới' : 'Thêm món nấu mới';
         document.getElementById('fieldId').value = '';
@@ -1117,6 +1335,8 @@
         populateFormCategories(defaultCat);
         const catObj = cats.find(c => c.id === defaultCat);
         renderEmojiPicker((catObj && catObj.icon) || (appMode === 'drink' ? '🥤' : '🍛'));
+        formActiveSize = sizes[0] || '';
+        renderFormSizeTabs();
       }
 
       modal.classList.remove('hidden');
@@ -1382,6 +1602,23 @@
     });
 
     carouselEl.addEventListener('click', (e) => {
+      const sizeBtn = e.target.closest('button[data-card-size]');
+      if (sizeBtn) {
+        e.stopPropagation();
+        const id = sizeBtn.dataset.id;
+        const sz = sizeBtn.dataset.cardSize;
+        const items = getItems();
+        const item = items.find(d => d.id === id);
+        if (item) {
+          item.selectedSize = sz;
+          selectedItemId = id;
+          saveCurrentItems();
+          renderGrid(true);
+          renderDesktopRecipe();
+        }
+        return;
+      }
+
       if (e.target.closest('[data-stop-card]') && !e.target.closest('button')) return;
 
       const moveBtn = e.target.closest('button[data-move-item]');
@@ -1622,6 +1859,23 @@
     });
 
     function handleRecipeAction(e) {
+      const rSizeBtn = e.target.closest('button[data-recipe-size]');
+      if (rSizeBtn) {
+        const id = rSizeBtn.dataset.id;
+        const sz = rSizeBtn.dataset.recipeSize;
+        const item = getItems().find(d => d.id === id);
+        if (item) {
+          item.selectedSize = sz;
+          saveCurrentItems();
+          renderGrid(true);
+          renderDesktopRecipe();
+          if (!document.getElementById('recipeModal').classList.contains('hidden')) {
+            openMobileRecipe(id);
+          }
+        }
+        return;
+      }
+
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const action = btn.dataset.action;
@@ -1669,14 +1923,15 @@
       const category = document.getElementById('fieldCategory').value;
       const emoji = document.getElementById('fieldEmoji').value;
       const note = document.getElementById('fieldNote').value.trim();
-      const ingredients = document.getElementById('fieldIngredients').value
-        .split('\n')
-        .map(s => s.replace(/^[-*•]\s*/, '').trim())
-        .filter(Boolean);
-      const steps = document.getElementById('fieldSteps').value
-        .split('\n')
-        .map(s => s.replace(/^\d+[\.\)]\s*/, '').trim())
-        .filter(Boolean);
+      syncCurrentFormSizeDraft();
+      const sizes = getModeSizes();
+      const firstSize = sizes[0];
+      const baseDraft = (firstSize && formDraftSizeRecipes[firstSize] && (formDraftSizeRecipes[firstSize].ingredients.length || formDraftSizeRecipes[firstSize].steps.length))
+        ? formDraftSizeRecipes[firstSize]
+        : (formActiveSize && formDraftSizeRecipes[formActiveSize]) || { ingredients: [], steps: [] };
+
+      const ingredients = baseDraft.ingredients || [];
+      const steps = baseDraft.steps || [];
 
       if (!name) return;
       const items = getItems();
@@ -1684,7 +1939,16 @@
       if (id) {
         const idx = items.findIndex(d => d.id === id);
         if (idx !== -1) {
-          items[idx] = { ...items[idx], name, category, emoji, note, ingredients, steps };
+          items[idx] = {
+            ...items[idx],
+            name,
+            category,
+            emoji,
+            note,
+            ingredients,
+            steps,
+            sizeRecipes: { ...formDraftSizeRecipes }
+          };
           selectedItemId = id;
           showToast(`Đã cập nhật "${name}"`);
         }
@@ -1696,7 +1960,9 @@
           emoji,
           note,
           ingredients,
-          steps
+          steps,
+          selectedSize: formActiveSize || undefined,
+          sizeRecipes: { ...formDraftSizeRecipes }
         };
         items.unshift(newItem);
         selectedItemId = newItem.id;
@@ -1706,6 +1972,78 @@
       saveCurrentItems();
       closeFormModal();
       renderAll();
+    });
+
+    // Form Size Tab Switching
+    document.getElementById('formSizeTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-form-size]');
+      if (!btn) return;
+      const nextSize = btn.dataset.formSize;
+      if (nextSize === formActiveSize) return;
+      syncCurrentFormSizeDraft();
+      formActiveSize = nextSize;
+      renderFormSizeTabs();
+      loadFormSizeFields(formActiveSize);
+    });
+
+    // Size Manager
+    function renderSizeManagerList() {
+      const listEl = document.getElementById('sizeManagerList');
+      const sizes = getModeSizes();
+      listEl.innerHTML = sizes.length ? sizes.map(sz => `
+        <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#e5dacd] bg-white">
+          <span class="font-bold text-sm text-[#2c1e16]">🥤 ${escapeHtml(sz)}</span>
+          <button type="button" data-del-size="${escapeHtml(sz)}"
+            class="h-7 px-2.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+            Xóa
+          </button>
+        </li>
+      `).join('') : `<li class="text-xs italic text-[#9a8478] py-2">Chưa có size nào (đã ẩn tùy chọn size trên thẻ).</li>`;
+    }
+
+    function openSizeModal() {
+      document.getElementById('sizeModalTitle').textContent = appMode === 'drink' ? 'Quản lý Size ly' : 'Quản lý Khẩu phần';
+      renderSizeManagerList();
+      const modal = document.getElementById('sizeModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSizeModal() {
+      const modal = document.getElementById('sizeModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('btnManageSizes').addEventListener('click', openSizeModal);
+    document.getElementById('btnCloseSize').addEventListener('click', closeSizeModal);
+
+    document.getElementById('addSizeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newSizeName').value.trim();
+      if (!name) return;
+      const sizes = getModeSizes();
+      if (sizes.some(s => s.toLowerCase() === name.toLowerCase())) {
+        showToast('Size này đã tồn tại rồi');
+        return;
+      }
+      sizes.push(name);
+      saveSizes();
+      document.getElementById('newSizeName').value = '';
+      renderSizeManagerList();
+      renderAll();
+      showToast(`Đã thêm size "${name}"`);
+    });
+
+    document.getElementById('sizeManagerList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-del-size]');
+      if (!btn) return;
+      const sz = btn.dataset.delSize;
+      customSizes[appMode] = customSizes[appMode].filter(s => s !== sz);
+      saveSizes();
+      renderSizeManagerList();
+      renderAll();
+      showToast(`Đã xóa size "${sz}"`);
     });
 
     // Category Manager
@@ -1849,7 +2187,7 @@
     });
 
     document.getElementById('btnExportJson').addEventListener('click', () => {
-      const payload = { version: 2, drinks, foods, categories: customCategories };
+      const payload = { version: 3, drinks, foods, categories: customCategories, sizes: customSizes };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1875,11 +2213,13 @@
             if (Array.isArray(imported.drinks)) drinks = imported.drinks;
             if (Array.isArray(imported.foods)) foods = imported.foods;
             if (imported.categories) customCategories = imported.categories;
+            if (imported.sizes) customSizes = imported.sizes;
           } else {
             throw new Error('Invalid');
           }
           saveCurrentItems();
           saveCategories();
+          saveSizes();
           const list = getItems();
           selectedItemId = list[0] ? list[0].id : null;
           renderAll();
@@ -1918,7 +2258,7 @@
       closeConfirmModal();
     });
 
-    ['recipeModal', 'formModal', 'catModal', 'backupModal', 'confirmModal'].forEach(id => {
+    ['recipeModal', 'formModal', 'catModal', 'sizeModal', 'backupModal', 'confirmModal'].forEach(id => {
       const m = document.getElementById(id);
       m.addEventListener('click', (e) => {
         if (e.target === m) {
