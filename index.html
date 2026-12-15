@@ -24,23 +24,23 @@
       --theme-accent-rgb: 92, 61, 46;
       --theme-blur-tint-rgb: 212, 231, 255;
       --theme-blur-modal-bot-rgb: 168, 206, 255;
-      --theme-mesh-liquid: radial-gradient(circle at 12% 14%, #fde6c4 0%, transparent 48%), radial-gradient(circle at 86% 18%, #f8d4ba 0%, transparent 45%), radial-gradient(circle at 74% 82%, #e6d5c3 0%, transparent 52%), radial-gradient(circle at 18% 84%, #d9eadf 0%, transparent 46%), linear-gradient(160deg, #faf5ee 0%, #efe4d6 100%);
+      --theme-mesh-liquid: radial-gradient(circle at 16% 18%, #8f5b42 0%, transparent 42%), radial-gradient(circle at 82% 22%, #6d4736 0%, transparent 40%), radial-gradient(circle at 68% 76%, #4a2e23 0%, transparent 46%), radial-gradient(circle at 24% 72%, #3a5a4a 0%, transparent 42%), linear-gradient(155deg, #2b1d17 0%, #1a120e 100%);
       --theme-mesh-blur: linear-gradient(165deg, #a7cbff 0%, #7db2ff 44%, #4f86f7 100%);
-      --glass-alpha-top: 0.62;
-      --glass-alpha-bot: 0.30;
-      --glass-strong-top: 0.78;
-      --glass-strong-bot: 0.46;
-      --glass-modal-top: 0.86;
-      --glass-modal-bot: 0.74;
-      --glass-header-top: 0.66;
-      --glass-header-bot: 0.42;
-      --glass-pill-top: 0.68;
-      --glass-pill-bot: 0.36;
-      --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, var(--glass-alpha-top)) 0%, rgba(255, 255, 255, var(--glass-alpha-bot)) 100%);
-      --glass-bg-strong: linear-gradient(145deg, rgba(255, 255, 255, var(--glass-strong-top)) 0%, rgba(255, 255, 255, var(--glass-strong-bot)) 100%);
-      --glass-border: rgba(255, 255, 255, 0.72);
-      --glass-shadow: 0 10px 34px -8px rgba(62, 39, 24, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.28);
-      --glass-pill-shadow: 0 4px 14px -4px rgba(62, 39, 24, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+      --glass-alpha-top: 0.09;
+      --glass-alpha-bot: 0.03;
+      --glass-strong-top: 0.13;
+      --glass-strong-bot: 0.05;
+      --glass-modal-top: 0.18;
+      --glass-modal-bot: 0.08;
+      --glass-header-top: 0.10;
+      --glass-header-bot: 0.04;
+      --glass-pill-top: 0.11;
+      --glass-pill-bot: 0.04;
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, var(--glass-alpha-top)) 0%, rgba(255, 255, 255, 0.01) 45%, rgba(255, 255, 255, var(--glass-alpha-bot)) 100%);
+      --glass-bg-strong: linear-gradient(135deg, rgba(255, 255, 255, var(--glass-strong-top)) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, var(--glass-strong-bot)) 100%);
+      --glass-border: rgba(255, 255, 255, 0.42);
+      --glass-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.42), inset 1px 1px 1px rgba(255, 255, 255, 0.65), inset -1px -1px 1px rgba(255, 255, 255, 0.25);
+      --glass-pill-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.36), inset 1px 1px 0.8px rgba(255, 255, 255, 0.62), inset -1px -1px 0.8px rgba(255, 255, 255, 0.22);
     }
 
     body {
@@ -137,8 +137,12 @@
       border: 1px solid rgba(255, 255, 255, 0.20);
       box-shadow: 0 8px 24px -10px rgba(15, 35, 95, 0.10);
     }
-    body.style-blur .drink-card::before {
-      display: none;
+    body.style-blur .drink-card::before,
+    body.style-blur .drink-card::after,
+    body.style-blur .lg-panel::after,
+    body.style-blur .lg-modal::after,
+    body.style-blur .lg-pill::after {
+      display: none !important;
     }
     body.style-blur .drink-card-selected {
       background: rgba(255, 255, 255, calc(var(--glass-strong-bot) * 0.85)) !important;
@@ -215,36 +219,58 @@
       color: #1e293b;
     }
 
-    /* Core Liquid Glass Materials */
+    /* Core iOS 26 Clear Liquid Glass Materials (true optical refraction + minimal blur) */
+    body:not(.style-blur) {
+      color: #ffffff;
+    }
+    body:not(.style-blur) .text-\[\#261912\],
+    body:not(.style-blur) .text-\[\#342219\] {
+      color: rgba(255, 255, 255, 0.96) !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+    }
+    body:not(.style-blur) .text-\[\#5c3d2e\],
+    body:not(.style-blur) .text-\[\#6e5649\],
+    body:not(.style-blur) .text-\[\#7c6558\],
+    body:not(.style-blur) .text-\[\#8d776a\],
+    body:not(.style-blur) .text-amber-800,
+    body:not(.style-blur) .text-amber-800\/90 {
+      color: rgba(255, 255, 255, 0.78) !important;
+    }
+    body:not(.style-blur) .lg-inner-surface {
+      background: rgba(255, 255, 255, 0.10) !important;
+      border-color: rgba(255, 255, 255, 0.32) !important;
+      color: #ffffff !important;
+    }
+
     .lg-header {
       background: linear-gradient(180deg, rgba(255, 255, 255, var(--glass-header-top)) 0%, rgba(255, 255, 255, var(--glass-header-bot)) 100%);
-      backdrop-filter: blur(26px) saturate(var(--glass-sat));
-      -webkit-backdrop-filter: blur(26px) saturate(var(--glass-sat));
-      border-bottom: 1px solid rgba(255, 255, 255, 0.72);
-      box-shadow: 0 8px 28px -10px rgba(62, 39, 24, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(5px) saturate(175%) brightness(1.06);
+      -webkit-backdrop-filter: blur(5px) saturate(175%) brightness(1.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.36);
+      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.42);
     }
 
     .lg-panel {
       background: var(--glass-bg-strong);
-      backdrop-filter: blur(28px) saturate(var(--glass-sat));
-      -webkit-backdrop-filter: blur(28px) saturate(var(--glass-sat));
+      backdrop-filter: url(#ios26-liquid-lens) blur(4px) saturate(180%) brightness(1.06);
+      -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
     }
 
     .lg-modal {
-      background: linear-gradient(155deg, rgba(255, 255, 255, var(--glass-modal-top)) 0%, rgba(255, 250, 245, var(--glass-modal-bot)) 100%);
-      backdrop-filter: blur(36px) saturate(var(--glass-sat));
-      -webkit-backdrop-filter: blur(36px) saturate(var(--glass-sat));
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 24px 60px -12px rgba(44, 30, 22, 0.28), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+      background: linear-gradient(135deg, rgba(20, 20, 24, 0.36) 0%, rgba(255, 255, 255, var(--glass-modal-bot)) 100%);
+      backdrop-filter: url(#ios26-liquid-lens) blur(10px) saturate(185%) brightness(1.05);
+      -webkit-backdrop-filter: blur(10px) saturate(185%) brightness(1.05);
+      border: 1px solid rgba(255, 255, 255, 0.52);
+      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.55), inset 1.5px 1.5px 1.5px rgba(255, 255, 255, 0.72), inset -1px -1.5px 1.5px rgba(255, 255, 255, 0.30);
     }
 
     .lg-pill {
-      background: linear-gradient(145deg, rgba(255, 255, 255, var(--glass-pill-top)) 0%, rgba(255, 255, 255, var(--glass-pill-bot)) 100%);
-      backdrop-filter: blur(16px) saturate(170%);
-      -webkit-backdrop-filter: blur(16px) saturate(170%);
-      border: 1px solid rgba(255, 255, 255, 0.75);
+      background: linear-gradient(135deg, rgba(255, 255, 255, var(--glass-pill-top)) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, var(--glass-pill-bot)) 100%);
+      backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+      -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+      border: 1px solid rgba(255, 255, 255, 0.38);
       box-shadow: var(--glass-pill-shadow);
     }
 
@@ -298,11 +324,11 @@
     }
 
     .lg-input {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.46) 100%);
-      backdrop-filter: blur(16px) saturate(170%);
-      -webkit-backdrop-filter: blur(16px) saturate(170%);
-      border: 1px solid rgba(255, 255, 255, 0.78);
-      box-shadow: inset 0 1px 2px rgba(62, 39, 24, 0.06), 0 2px 10px -4px rgba(62, 39, 24, 0.08);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.06) 100%);
+      backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+      -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(1.06);
+      border: 1px solid rgba(255, 255, 255, 0.40);
+      box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.62), inset -1px -1px 1px rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(0, 0, 0, 0.28);
     }
 
     .lg-segmented {
@@ -325,22 +351,54 @@
     .drink-card {
       contain: layout style paint;
       background: var(--glass-bg);
-      backdrop-filter: blur(22px) saturate(var(--glass-sat));
-      -webkit-backdrop-filter: blur(22px) saturate(var(--glass-sat));
-      border: 1px solid rgba(255, 255, 255, 0.72);
+      backdrop-filter: url(#ios26-liquid-lens) blur(3.5px) saturate(185%) brightness(1.06);
+      -webkit-backdrop-filter: blur(3.5px) saturate(185%) brightness(1.06);
+      border: 1px solid rgba(255, 255, 255, 0.42);
       box-shadow: var(--glass-shadow);
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
       will-change: transform;
       position: relative;
       overflow: hidden;
     }
-    .drink-card::before {
+    /* Dedicated Liquid Glass optical bevel & dynamic specular (0% cost in Blur mode) */
+    body:not(.style-blur) .lg-panel,
+    body:not(.style-blur) .lg-modal,
+    body:not(.style-blur) .lg-pill {
+      position: relative;
+    }
+    body:not(.style-blur) .drink-card::before {
       content: '';
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background: linear-gradient(125deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 42%);
+      background:
+        radial-gradient(240px circle at var(--glint-x, 18%) var(--glint-y, 12%), rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.06) 45%, transparent 72%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.14) 100%);
       pointer-events: none;
+      z-index: 1;
+    }
+    body:not(.style-blur) .drink-card::after,
+    body:not(.style-blur) .lg-panel::after,
+    body:not(.style-blur) .lg-modal::after,
+    body:not(.style-blur) .lg-pill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.35px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.94) 0%,
+        rgba(205, 238, 255, 0.42) 18%,
+        rgba(255, 255, 255, 0.06) 46%,
+        rgba(255, 224, 190, 0.28) 78%,
+        rgba(255, 255, 255, 0.78) 100%
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 2;
     }
     @media (hover: hover) {
       .drink-card:hover {
@@ -353,9 +411,18 @@
       transform: scale3d(0.98, 0.98, 1);
     }
     .drink-card-selected {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 247, 237, 0.56) 100%) !important;
-      border-color: rgba(217, 119, 6, 0.85) !important;
-      box-shadow: 0 14px 34px -8px rgba(217, 119, 6, 0.24), 0 0 0 2px rgba(245, 158, 11, 0.25), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95) !important;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 237, 213, 0.10) 100%) !important;
+      border-color: rgba(251, 191, 36, 0.88) !important;
+      box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(251, 191, 36, 0.30), inset 1.5px 1.5px 1.5px rgba(255, 255, 255, 0.85) !important;
+    }
+    body:not(.style-blur) #searchInput::placeholder {
+      color: rgba(255, 255, 255, 0.60);
+    }
+    body:not(.style-blur) .lg-segmented button {
+      color: rgba(255, 255, 255, 0.82);
+    }
+    body:not(.style-blur) .lg-segmented button.bg-white\/85 {
+      color: #261912 !important;
     }
 
     /* OriginOS 6-style ultra-smooth spring motion (120fps GPU transform + opacity only) */
@@ -420,6 +487,16 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- iOS 26 Real Optical Liquid Glass Refraction Filter -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="ios26-liquid-lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="1" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="16" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
   <!-- Ambient Liquid Mesh -->
   <div class="ambient-mesh" aria-hidden="true">
     <div class="ambient-orb ambient-orb-1"></div>
@@ -439,7 +516,7 @@
           <div class="min-w-0 flex items-center gap-2">
             <h1 id="appTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-[#261912] truncate">Sổ Tay Menu Nước</h1>
             <span id="styleBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-white/55 text-[#7c5844] border border-white/75 shadow-xs">
-              Liquid Glass
+              Liquid Glass 26 (Beta)
             </span>
           </div>
         </div>
@@ -1992,10 +2069,11 @@
       const meshS = Math.min(62, Math.max(20, sat));
       const blurS = Math.min(88, Math.max(32, sat + 10));
       root.setProperty('--theme-mesh-liquid',
-        `radial-gradient(circle at 12% 14%, hsl(${h}, ${meshS}%, 89%) 0%, transparent 48%), ` +
-        `radial-gradient(circle at 86% 18%, hsl(${(h + 18) % 360}, ${meshS}%, 86%) 0%, transparent 45%), ` +
-        `radial-gradient(circle at 74% 82%, hsl(${(h + 335) % 360}, ${Math.max(15, meshS - 10)}%, 84%) 0%, transparent 52%), ` +
-        `linear-gradient(160deg, hsl(${h}, ${Math.max(14, meshS - 18)}%, 96%) 0%, hsl(${h}, ${Math.max(18, meshS - 10)}%, 91%) 100%)`
+        `radial-gradient(circle at 16% 18%, hsl(${h}, ${Math.min(72, meshS + 18)}%, 46%) 0%, transparent 42%), ` +
+        `radial-gradient(circle at 82% 22%, hsl(${(h + 28) % 360}, ${Math.min(68, meshS + 12)}%, 38%) 0%, transparent 40%), ` +
+        `radial-gradient(circle at 68% 76%, hsl(${(h + 335) % 360}, ${Math.min(64, meshS + 8)}%, 32%) 0%, transparent 46%), ` +
+        `radial-gradient(circle at 24% 72%, hsl(${(h + 150) % 360}, ${Math.max(28, meshS)}%, 42%) 0%, transparent 42%), ` +
+        `linear-gradient(155deg, hsl(${h}, ${Math.max(18, meshS - 4)}%, 22%) 0%, hsl(${h}, ${Math.max(22, meshS)}%, 14%) 100%)`
       );
       root.setProperty('--theme-mesh-blur',
         `radial-gradient(circle at 82% 34%, rgba(255, 238, 224, 0.34) 0%, transparent 48%), ` +
@@ -2022,16 +2100,16 @@
       const clamped = Math.max(15, Math.min(98, Number(pct) || 62));
       const t = (clamped - 15) / 83;
       const root = document.documentElement.style;
-      root.setProperty('--glass-alpha-top', (0.14 + t * 0.78).toFixed(2));
-      root.setProperty('--glass-alpha-bot', (0.05 + t * 0.65).toFixed(2));
-      root.setProperty('--glass-strong-top', (0.20 + t * 0.74).toFixed(2));
-      root.setProperty('--glass-strong-bot', (0.08 + t * 0.68).toFixed(2));
-      root.setProperty('--glass-modal-top', (0.34 + t * 0.62).toFixed(2));
-      root.setProperty('--glass-modal-bot', (0.22 + t * 0.70).toFixed(2));
-      root.setProperty('--glass-header-top', (0.18 + t * 0.74).toFixed(2));
-      root.setProperty('--glass-header-bot', (0.08 + t * 0.66).toFixed(2));
-      root.setProperty('--glass-pill-top', (0.18 + t * 0.76).toFixed(2));
-      root.setProperty('--glass-pill-bot', (0.08 + t * 0.62).toFixed(2));
+      root.setProperty('--glass-alpha-top', (0.08 + t * 0.34).toFixed(2));
+      root.setProperty('--glass-alpha-bot', (0.02 + t * 0.16).toFixed(2));
+      root.setProperty('--glass-strong-top', (0.12 + t * 0.42).toFixed(2));
+      root.setProperty('--glass-strong-bot', (0.04 + t * 0.22).toFixed(2));
+      root.setProperty('--glass-modal-top', (0.20 + t * 0.48).toFixed(2));
+      root.setProperty('--glass-modal-bot', (0.10 + t * 0.34).toFixed(2));
+      root.setProperty('--glass-header-top', (0.10 + t * 0.36).toFixed(2));
+      root.setProperty('--glass-header-bot', (0.03 + t * 0.18).toFixed(2));
+      root.setProperty('--glass-pill-top', (0.10 + t * 0.36).toFixed(2));
+      root.setProperty('--glass-pill-bot', (0.03 + t * 0.16).toFixed(2));
 
       const slider = document.getElementById('glassOpacitySlider');
       const valEl = document.getElementById('glassOpacityValue');
@@ -3218,6 +3296,27 @@
     attachHorizontalRubber(document.getElementById('drinksCarousel'), () => viewMode === 'cards');
     attachHorizontalRubber(document.getElementById('categoryTabs'), () => catState === 'normal');
     attachRecipeModalRubber();
+
+    // Dynamic Liquid Glass Specular Glint (only active in Liquid Glass mode)
+    function updateGlassGlint(el, clientX, clientY) {
+      if (visualStyle !== 'liquid' || !el) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const x = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+      const y = Math.max(0, Math.min(100, ((clientY - r.top) / r.height) * 100));
+      el.style.setProperty('--glint-x', `${x.toFixed(1)}%`);
+      el.style.setProperty('--glint-y', `${y.toFixed(1)}%`);
+    }
+    carouselEl.addEventListener('pointermove', (e) => {
+      if (visualStyle !== 'liquid') return;
+      const card = e.target.closest('.drink-card');
+      if (card) updateGlassGlint(card, e.clientX, e.clientY);
+    }, { passive: true });
+    carouselEl.addEventListener('touchmove', (e) => {
+      if (visualStyle !== 'liquid' || !e.touches[0]) return;
+      const card = e.target.closest('.drink-card');
+      if (card) updateGlassGlint(card, e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
 
     // Init
     loadGlassOpacity();
