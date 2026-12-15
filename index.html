@@ -3,27 +3,204 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#5c3d2e" />
+  <meta name="theme-color" content="#f4ece2" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <title>Sổ Tay Menu Nước &amp; Món Nấu</title>
+  <title>Sổ Tay Menu Nước &amp; Món Nấu — Liquid Glass</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --glass-alpha-top: 0.62;
+      --glass-alpha-bot: 0.30;
+      --glass-strong-top: 0.78;
+      --glass-strong-bot: 0.46;
+      --glass-modal-top: 0.86;
+      --glass-modal-bot: 0.74;
+      --glass-header-top: 0.66;
+      --glass-header-bot: 0.42;
+      --glass-pill-top: 0.68;
+      --glass-pill-bot: 0.36;
+      --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, var(--glass-alpha-top)) 0%, rgba(255, 255, 255, var(--glass-alpha-bot)) 100%);
+      --glass-bg-strong: linear-gradient(145deg, rgba(255, 255, 255, var(--glass-strong-top)) 0%, rgba(255, 255, 255, var(--glass-strong-bot)) 100%);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 10px 34px -8px rgba(62, 39, 24, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.28);
+      --glass-pill-shadow: 0 4px 14px -4px rgba(62, 39, 24, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+    }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #faf7f2;
-      color: #2c1e16;
+      background-color: #f3ebe2;
+      color: #261912;
       overscroll-behavior-y: contain;
       -webkit-font-smoothing: antialiased;
+      position: relative;
+      overflow-x: hidden;
     }
+
+    /* Ambient Mesh Backdrop so Liquid Glass refracts rich warm hues */
+    .ambient-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(circle at 12% 14%, #fde6c4 0%, transparent 48%),
+                  radial-gradient(circle at 86% 18%, #f8d4ba 0%, transparent 45%),
+                  radial-gradient(circle at 74% 82%, #e6d5c3 0%, transparent 52%),
+                  radial-gradient(circle at 18% 84%, #d9eadf 0%, transparent 46%),
+                  linear-gradient(160deg, #faf5ee 0%, #efe4d6 100%);
+      transition: filter 0.45s ease;
+    }
+    body.mode-food .ambient-mesh {
+      background: radial-gradient(circle at 14% 16%, #fed7aa 0%, transparent 48%),
+                  radial-gradient(circle at 86% 20%, #fecaca 0%, transparent 44%),
+                  radial-gradient(circle at 75% 84%, #fde68a 0%, transparent 50%),
+                  radial-gradient(circle at 18% 82%, #f3e2d0 0%, transparent 46%),
+                  linear-gradient(160deg, #fcf6ee 0%, #f5e6d4 100%);
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(64px);
+      opacity: 0.65;
+      transform: translate3d(0, 0, 0);
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .ambient-orb-1 {
+      width: 380px;
+      height: 380px;
+      top: -90px;
+      left: -80px;
+      background: rgba(245, 158, 11, 0.24);
+    }
+    .ambient-orb-2 {
+      width: 340px;
+      height: 340px;
+      top: 22%;
+      right: -100px;
+      background: rgba(217, 119, 6, 0.18);
+      animation-delay: -6s;
+    }
+    .ambient-orb-3 {
+      width: 420px;
+      height: 420px;
+      bottom: -120px;
+      left: 28%;
+      background: rgba(16, 185, 129, 0.13);
+      animation-delay: -11s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(28px, -22px, 0) scale(1.08); }
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Core Liquid Glass Materials */
+    .lg-header {
+      background: linear-gradient(180deg, rgba(255, 255, 255, var(--glass-header-top)) 0%, rgba(255, 255, 255, var(--glass-header-bot)) 100%);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 8px 28px -10px rgba(62, 39, 24, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .lg-panel {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .lg-modal {
+      background: linear-gradient(155deg, rgba(255, 255, 255, var(--glass-modal-top)) 0%, rgba(255, 250, 245, var(--glass-modal-bot)) 100%);
+      backdrop-filter: blur(36px) saturate(200%);
+      -webkit-backdrop-filter: blur(36px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 24px 60px -12px rgba(44, 30, 22, 0.28), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+    }
+
+    .lg-pill {
+      background: linear-gradient(145deg, rgba(255, 255, 255, var(--glass-pill-top)) 0%, rgba(255, 255, 255, var(--glass-pill-bot)) 100%);
+      backdrop-filter: blur(16px) saturate(170%);
+      -webkit-backdrop-filter: blur(16px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: var(--glass-pill-shadow);
+    }
+
+    /* Smooth Category Drawer */
+    .cat-drawer-wrap {
+      overflow: hidden;
+      will-change: height;
+      transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cat-drawer-wrap.dragging {
+      transition: none !important;
+    }
+
+    /* Custom range slider for glass opacity */
+    .glass-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(92, 61, 46, 0.18);
+      outline: none;
+    }
+    .glass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #5c3d2e;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(62, 39, 24, 0.3);
+      cursor: pointer;
+    }
+    .glass-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #5c3d2e;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(62, 39, 24, 0.3);
+      cursor: pointer;
+    }
+
+    .lg-pill-active {
+      background: linear-gradient(145deg, rgba(92, 61, 46, 0.92) 0%, rgba(68, 43, 31, 0.86) 100%);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 8px 20px -6px rgba(92, 61, 46, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+      color: #ffffff;
+    }
+
+    .lg-input {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.46) 100%);
+      backdrop-filter: blur(16px) saturate(170%);
+      -webkit-backdrop-filter: blur(16px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: inset 0 1px 2px rgba(62, 39, 24, 0.06), 0 2px 10px -4px rgba(62, 39, 24, 0.08);
+    }
+
+    .lg-segmented {
+      background: rgba(92, 61, 46, 0.10);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.58);
+      box-shadow: inset 0 1px 3px rgba(62, 39, 24, 0.08);
+    }
 
     /* 120fps GPU-composited card & carousel layers */
     .gpu-layer {
@@ -36,17 +213,38 @@
     }
     .drink-card {
       contain: layout style paint;
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, border-color 0.16s ease;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: var(--glass-shadow);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
       will-change: transform;
+      position: relative;
+      overflow: hidden;
+    }
+    .drink-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(125deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 42%);
+      pointer-events: none;
     }
     @media (hover: hover) {
       .drink-card:hover {
-        transform: translate3d(0, -2px, 0);
-        border-color: #d97706;
+        transform: translate3d(0, -3px, 0);
+        border-color: rgba(245, 158, 11, 0.65);
+        box-shadow: 0 16px 36px -10px rgba(92, 61, 46, 0.18), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95);
       }
     }
     .drink-card:active {
       transform: scale3d(0.98, 0.98, 1);
+    }
+    .drink-card-selected {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 247, 237, 0.56) 100%) !important;
+      border-color: rgba(217, 119, 6, 0.85) !important;
+      box-shadow: 0 14px 34px -8px rgba(217, 119, 6, 0.24), 0 0 0 2px rgba(245, 158, 11, 0.25), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95) !important;
     }
 
     @keyframes fadeSlideIn {
@@ -54,14 +252,14 @@
       to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
     }
     .animate-fade-in {
-      animation: fadeSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: fadeSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .edit-drawer {
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
-      transition: grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
     .edit-drawer.open {
       grid-template-rows: 1fr;
@@ -72,110 +270,131 @@
     }
 
     .menu-paper {
-      background: linear-gradient(145deg, #fbf6ee 0%, #f3e9db 52%, #efe2cf 100%);
-      box-shadow: 0 20px 44px -15px rgba(62, 39, 24, 0.28), inset 0 0 0 1px rgba(139, 94, 60, 0.22);
+      background: linear-gradient(145deg, rgba(255, 251, 245, 0.86) 0%, rgba(245, 234, 218, 0.78) 55%, rgba(239, 224, 203, 0.74) 100%);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: 0 24px 54px -14px rgba(62, 39, 24, 0.26), inset 0 1.5px 1px rgba(255, 255, 255, 0.85);
     }
     .menu-paper-food {
-      background: linear-gradient(145deg, #fffaf2 0%, #f9ecda 52%, #f4e2c8 100%);
-      box-shadow: 0 20px 44px -15px rgba(84, 42, 18, 0.25), inset 0 0 0 1px rgba(180, 83, 9, 0.22);
+      background: linear-gradient(145deg, rgba(255, 250, 242, 0.86) 0%, rgba(249, 236, 218, 0.78) 55%, rgba(244, 226, 200, 0.74) 100%);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: 0 24px 54px -14px rgba(84, 42, 18, 0.24), inset 0 1.5px 1px rgba(255, 255, 255, 0.85);
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- Ambient Liquid Mesh -->
+  <div class="ambient-mesh" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+    <div class="ambient-orb ambient-orb-3"></div>
+  </div>
 
-  <!-- Header: Infrequent controls small in top-right; frequent controls large & thumb-friendly -->
-  <header class="sticky top-0 z-30 bg-[#faf7f2]/95 border-b border-[#e8dfd5] gpu-layer">
+  <!-- Floating Liquid Glass Header -->
+  <header class="sticky top-0 z-30 lg-header gpu-layer">
     <div class="max-w-6xl mx-auto px-3.5 sm:px-4 pt-2.5 pb-2 space-y-2">
-      <!-- Top Row: Compact Brand + Small Corner Edit/Hover Toggles -->
+      <!-- Top Row -->
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div id="brandBadge" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#5c3d2e] text-amber-200 flex items-center justify-center text-lg shadow-xs shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="brandBadge" class="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-[#5c3d2e]/90 text-amber-200 flex items-center justify-center text-lg shadow-md border border-white/30 shrink-0 backdrop-blur-md">
             🧋
           </div>
-          <div class="min-w-0">
-            <h1 id="appTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-[#2c1e16] truncate">Sổ Tay Menu Nước</h1>
+          <div class="min-w-0 flex items-center gap-2">
+            <h1 id="appTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-[#261912] truncate">Sổ Tay Menu Nước</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-white/55 text-[#7c5844] border border-white/75 shadow-xs">
+              Liquid Glass
+            </span>
           </div>
         </div>
 
-        <!-- Infrequent Controls (Small, top-right corner) -->
+        <!-- Infrequent Controls -->
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btnHoverMode" type="button" title="Bật/tắt xem nhanh khi rê chuột"
-            class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-[#dfd3c7] bg-white text-[#6e5649] hover:bg-[#f3ece4] transition">
-            <span id="hoverModeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium lg-pill text-[#5c3d2e] hover:brightness-105 transition">
+            <span id="hoverModeDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]"></span>
             <span>Rê chuột: <strong id="hoverModeLabel">Bật</strong></span>
           </button>
 
           <button id="btnMasterEdit" type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold lg-pill text-[#5c3d2e] hover:brightness-105 transition">
             <span id="masterEditIcon">✏️</span>
             <span id="masterEditLabel">Chỉnh sửa</span>
           </button>
         </div>
       </div>
 
-      <!-- Master Edit Drawer (Hidden until "Chỉnh sửa" is tapped) -->
+      <!-- Master Edit Drawer -->
       <div id="editToolbarDrawer" class="edit-drawer">
         <div>
           <div class="pt-0.5 pb-1 flex flex-wrap items-center gap-1.5">
             <button id="btnAddDrink" type="button"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-xs font-bold shadow-xs transition">
+              class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full lg-pill-active hover:brightness-110 text-xs font-bold transition">
               <span>+ Thêm món</span>
             </button>
             <button id="btnManageCats" type="button"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#5c3d2e] text-xs font-semibold transition">
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full lg-pill hover:brightness-105 text-[#5c3d2e] text-xs font-semibold transition">
               <span>📁 Danh mục</span>
             </button>
             <button id="btnManageSizes" type="button"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#5c3d2e] text-xs font-semibold transition">
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full lg-pill hover:brightness-105 text-[#5c3d2e] text-xs font-semibold transition">
               <span>🥤 Size ly</span>
             </button>
             <button id="btnBackupMenu" type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#dfd3c7] hover:bg-[#f3ece4] text-[#7c6558] text-xs font-medium transition">
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full lg-pill hover:brightness-105 text-[#6e5649] text-xs font-medium transition">
               <span>💾 Sao lưu</span>
             </button>
-            <span class="text-[11px] text-[#8d776a] ml-auto hidden sm:inline">Đang bật chế độ sửa · Chạm ✅ Xong để khóa</span>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full lg-pill text-xs font-semibold text-[#5c3d2e]">
+              <span>🫧 Độ trong:</span>
+              <input id="glassOpacitySlider" type="range" min="15" max="95" value="62" aria-label="Độ trong suốt kính"
+                class="glass-slider w-20 sm:w-24" />
+              <span id="glassOpacityValue" class="text-[11px] font-bold w-8 text-right">62%</span>
+            </div>
+            <span class="text-[11px] text-[#7c6558] ml-auto hidden md:inline">Đang bật chế độ sửa · Chạm ✅ Xong để khóa</span>
           </div>
         </div>
       </div>
 
-      <!-- Frequent Row: Search + Large Ergonomic Mode Switch & 2D Menu -->
+      <!-- Frequent Row: Search + Mode Switch + 2D Menu -->
       <div class="flex items-center gap-2">
         <div class="relative flex-1">
-          <svg class="w-4 h-4 text-[#9a8478] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-[#8d7365] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
           </svg>
           <input id="searchInput" type="search" placeholder="Tìm món hoặc nguyên liệu..."
-            class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#dfd3c7] text-sm placeholder-[#a38f83] focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600 transition" />
+            class="w-full pl-9 pr-3.5 py-2 rounded-full lg-input text-sm text-[#261912] placeholder-[#8f786b] focus:outline-none focus:ring-2 focus:ring-amber-500/40 transition" />
         </div>
 
-        <!-- Frequent: Mode Switch (Large, easy thumb tap) -->
-        <div class="inline-flex p-0.5 rounded-xl bg-[#efe7dd] border border-[#e2d6c8] shrink-0" role="group" aria-label="Chế độ menu">
+        <!-- Mode Switch -->
+        <div class="inline-flex p-1 rounded-full lg-segmented shrink-0" role="group" aria-label="Chế độ menu">
           <button id="btnModeDrink" type="button"
-            class="px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white text-[#5c3d2e] shadow-xs">
+            class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white/85 text-[#5c3d2e] shadow-sm">
             <span>🧋</span><span class="hidden sm:inline">Nước</span>
           </button>
           <button id="btnModeFood" type="button"
-            class="px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]">
+            class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#6e5649] hover:text-[#261912]">
             <span>🍳</span><span class="hidden sm:inline">Nấu</span>
           </button>
         </div>
 
-        <!-- Frequent: 2D Menu Toggle (Large, easy thumb tap on right edge) -->
+        <!-- 2D Menu Toggle -->
         <button id="btnViewMode" type="button" title="Đổi chế độ xem thẻ hoặc bảng menu 2D"
-          class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] shadow-xs transition">
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold lg-pill text-[#5c3d2e] hover:brightness-105 transition">
           <span id="viewModeIcon">📋</span>
           <span id="viewModeLabel">2D</span>
         </button>
       </div>
 
-      <!-- Frequent: Category Tabs + Thin Pull Handle -->
+      <!-- Category Tabs + Smooth Pull Handle -->
       <div>
-        <nav id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 transition-all duration-200" aria-label="Danh mục">
-          <!-- Rendered by JS -->
-        </nav>
+        <div id="catDrawerWrap" class="cat-drawer-wrap">
+          <nav id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" aria-label="Danh mục">
+            <!-- Rendered by JS -->
+          </nav>
+        </div>
         <div id="catExpandHandle" role="button" tabindex="0" aria-label="Kéo hoặc chạm để mở rộng danh mục"
-          class="w-full pt-1.5 pb-0.5 flex items-center justify-center cursor-pointer select-none" style="touch-action: none;">
-          <span id="catExpandPill" class="w-9 h-1 rounded-full bg-[#d3c4b5] transition-all duration-200"></span>
+          class="w-full pt-2 pb-1 flex items-center justify-center cursor-grab active:cursor-grabbing select-none" style="touch-action: none;">
+          <span id="catExpandPill" class="w-9 h-1 rounded-full bg-[#b89f8d]/80 transition-all duration-200"></span>
         </div>
       </div>
     </div>
@@ -184,12 +403,12 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
     <section id="menuSection" class="lg:col-span-7 xl:col-span-8 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 px-1">
         <div class="flex items-center gap-2 min-w-0">
-          <h2 id="sectionHeading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#7c6558] truncate">Tất cả món</h2>
-          <span id="swipeHint" class="lg:hidden text-[11px] text-[#9a8478] shrink-0">· lướt ngang</span>
+          <h2 id="sectionHeading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#6e5649] truncate">Tất cả món</h2>
+          <span id="swipeHint" class="lg:hidden text-[11px] text-[#8d776a] shrink-0">· lướt ngang</span>
         </div>
-        <span id="drinkCountBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#efe7dd] text-[#5c3d2e] shrink-0">0 món</span>
+        <span id="drinkCountBadge" class="text-xs font-semibold px-3 py-0.5 rounded-full lg-pill text-[#5c3d2e] shrink-0">0 món</span>
       </div>
 
       <!-- Native 120fps Horizontal Snap Carousel -->
@@ -198,45 +417,45 @@
       </div>
 
       <!-- 2D Pan & Pinch-Zoom Menu Board -->
-      <div id="overviewBoard" class="hidden relative rounded-2xl border border-[#dfd3c7] bg-[#e7ddd0] overflow-hidden shadow-inner" style="height: 72vh; min-height: 440px;">
-        <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-white/90 px-2 py-1.5 rounded-xl border border-[#dfd3c7] shadow-sm">
-          <button id="btnZoomOut" type="button" class="w-8 h-8 rounded-lg hover:bg-[#f3ece4] text-[#5c3d2e] font-bold text-base flex items-center justify-center" title="Thu nhỏ">−</button>
+      <div id="overviewBoard" class="hidden relative rounded-3xl border border-white/70 bg-white/30 backdrop-blur-md overflow-hidden shadow-lg" style="height: 72vh; min-height: 440px;">
+        <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5 lg-pill px-2 py-1.5 rounded-2xl">
+          <button id="btnZoomOut" type="button" class="w-8 h-8 rounded-xl hover:bg-white/60 text-[#5c3d2e] font-bold text-base flex items-center justify-center transition" title="Thu nhỏ">−</button>
           <span id="zoomPercent" class="text-xs font-semibold text-[#5c3d2e] min-w-[40px] text-center">100%</span>
-          <button id="btnZoomIn" type="button" class="w-8 h-8 rounded-lg hover:bg-[#f3ece4] text-[#5c3d2e] font-bold text-base flex items-center justify-center" title="Phóng to">+</button>
-          <button id="btnZoomReset" type="button" class="px-2.5 h-8 rounded-lg bg-[#faf7f2] hover:bg-[#efe7dd] text-[#5c3d2e] text-xs font-semibold border border-[#e5dacd]" title="Đặt lại vị trí">Vừa khung</button>
+          <button id="btnZoomIn" type="button" class="w-8 h-8 rounded-xl hover:bg-white/60 text-[#5c3d2e] font-bold text-base flex items-center justify-center transition" title="Phóng to">+</button>
+          <button id="btnZoomReset" type="button" class="px-2.5 h-8 rounded-xl bg-white/65 hover:bg-white/90 text-[#5c3d2e] text-xs font-semibold border border-white/75 transition" title="Đặt lại vị trí">Vừa khung</button>
         </div>
 
-        <div class="absolute bottom-3 left-3 z-20 pointer-events-none px-2.5 py-1 rounded-lg bg-[#2c1e16]/75 text-white text-[11px]">
+        <div class="absolute bottom-3 left-3 z-20 pointer-events-none px-3 py-1.5 rounded-full bg-[#261912]/65 backdrop-blur-md border border-white/20 text-white text-[11px]">
           Kéo 2D tự do · Chụm 2 ngón phóng to/thu nhỏ · Chạm món xem công thức
         </div>
 
         <div id="panZoomViewport" class="w-full h-full cursor-grab active:cursor-grabbing select-none" style="touch-action: none;">
           <div id="panZoomCanvas" class="origin-top-left will-change-transform p-4 inline-block gpu-layer">
-            <div id="menuPaperSheet" class="menu-paper rounded-2xl p-6 sm:p-8 w-[920px] border-2 border-[#c8b29b]">
+            <div id="menuPaperSheet" class="menu-paper rounded-3xl p-6 sm:p-8 w-[920px] border border-white/80">
               <!-- Rendered by JS -->
             </div>
           </div>
         </div>
       </div>
 
-      <div id="emptyState" class="hidden rounded-2xl border border-dashed border-[#d7c9bb] bg-white/70 p-8 text-center">
+      <div id="emptyState" class="hidden rounded-3xl lg-panel p-8 text-center">
         <div id="emptyIcon" class="text-4xl mb-2">🥤</div>
-        <h3 class="font-semibold text-[#2c1e16] mb-1">Chưa có món nào phù hợp</h3>
+        <h3 class="font-semibold text-[#261912] mb-1">Chưa có món nào phù hợp</h3>
         <p class="text-sm text-[#7c6558]">Thử đổi từ khóa tìm kiếm hoặc bật Chỉnh sửa để thêm món mới.</p>
       </div>
     </section>
 
     <!-- Right / Desktop Recipe Inspector Panel -->
     <aside class="hidden lg:block lg:col-span-5 xl:col-span-4 sticky top-36">
-      <div id="desktopRecipePanel" class="rounded-2xl bg-white border border-[#e5dacd] shadow-sm p-5 min-h-[360px] flex flex-col">
+      <div id="desktopRecipePanel" class="rounded-3xl lg-panel p-5 min-h-[360px] flex flex-col">
         <!-- Filled dynamically -->
       </div>
     </aside>
   </main>
 
   <!-- Mobile / Tablet Recipe Modal -->
-  <div id="recipeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+  <div id="recipeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+    <div class="lg-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
       <div id="mobileRecipeContent" class="p-5 overflow-y-auto flex-1">
         <!-- Filled dynamically -->
       </div>
@@ -244,11 +463,11 @@
   </div>
 
   <!-- Add / Edit Item Modal -->
-  <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
-      <div class="px-5 py-4 border-b border-[#efe7dd] flex items-center justify-between">
-        <h2 id="formModalTitle" class="text-lg font-bold text-[#2c1e16]">Thêm món mới</h2>
-        <button id="btnCloseForm" type="button" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+  <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+    <div class="lg-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-white/50 flex items-center justify-between">
+        <h2 id="formModalTitle" class="text-lg font-bold text-[#261912]">Thêm món mới</h2>
+        <button id="btnCloseForm" type="button" class="p-1.5 rounded-full text-[#7c6558] hover:bg-white/60 transition" aria-label="Đóng">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -262,12 +481,12 @@
           <div class="sm:col-span-2">
             <label for="fieldName" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Tên món *</label>
             <input id="fieldName" type="text" required placeholder="Vd: Trà đào cam sả"
-              class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600" />
+              class="w-full px-3.5 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
           </div>
           <div>
             <label for="fieldCategory" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Danh mục *</label>
             <select id="fieldCategory" required
-              class="w-full px-3 py-2 rounded-xl border border-[#dfd3c7] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600">
+              class="w-full px-3 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40">
             </select>
           </div>
         </div>
@@ -277,24 +496,24 @@
             Tên phụ <span class="font-normal text-[#8d776a]">(hiển thị nhỏ trên thẻ &amp; làm tên chính trong Menu 2D)</span>
           </label>
           <input id="fieldSubName" type="text" placeholder="Vd: Trà lài hạt đác thơm (tùy chọn)"
-            class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600" />
+            class="w-full px-3.5 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
         </div>
 
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-[#5c3d2e] mb-1.5">Biểu tượng</label>
             <input id="fieldEmoji" type="hidden" value="🥤" />
-            <div id="emojiPicker" class="flex flex-wrap gap-1.5 p-2 rounded-xl border border-[#dfd3c7] bg-[#faf7f2] max-h-28 overflow-y-auto">
+            <div id="emojiPicker" class="flex flex-wrap gap-1.5 p-2.5 rounded-2xl bg-white/45 border border-white/70 max-h-28 overflow-y-auto">
             </div>
           </div>
           <div>
             <label for="fieldNote" class="block text-xs font-semibold text-[#5c3d2e] mb-1">Ghi chú nhanh</label>
             <input id="fieldNote" type="text" placeholder="Vd: Ngon nhất khi dùng nóng, ít ngọt"
-              class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600" />
+              class="w-full px-3.5 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
           </div>
         </div>
 
-        <div id="formSizeSection" class="p-3 rounded-xl bg-[#faf7f2] border border-[#e5dacd] space-y-2">
+        <div id="formSizeSection" class="p-3 rounded-2xl bg-white/45 border border-white/70 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-[#5c3d2e]">Công thức theo Size:</span>
             <span class="text-[11px] text-[#8d776a]">Chọn từng size để nhập riêng</span>
@@ -309,7 +528,7 @@
             Nguyên liệu <span id="formSizeIngLabel" class="font-bold text-amber-700"></span> <span class="font-normal text-[#8d776a]">(mỗi dòng một nguyên liệu)</span>
           </label>
           <textarea id="fieldIngredients" rows="4" placeholder="- Cốt trà đen: 120ml&#10;- Nước đường: 20ml&#10;- Đào ngâm: 3 miếng"
-            class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600"></textarea>
+            class="w-full px-3.5 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40"></textarea>
         </div>
 
         <div>
@@ -317,16 +536,16 @@
             <span id="stepsLabelText">Công thức / Cách pha chế</span> <span class="font-normal text-[#8d776a]">(mỗi dòng một bước)</span>
           </label>
           <textarea id="fieldSteps" rows="4" placeholder="1. Chuẩn bị nguyên liệu...&#10;2. Thực hiện..."
-            class="w-full px-3.5 py-2 rounded-xl border border-[#dfd3c7] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600"></textarea>
+            class="w-full px-3.5 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40"></textarea>
         </div>
 
-        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-[#efe7dd]">
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-white/50">
           <button id="btnCancelForm" type="button"
-            class="px-4 py-2 rounded-xl border border-[#dfd3c7] text-sm font-medium text-[#5c3d2e] hover:bg-[#f3ece4] transition">
+            class="px-4 py-2 rounded-full lg-pill text-sm font-medium text-[#5c3d2e] hover:brightness-105 transition">
             Hủy
           </button>
           <button type="submit"
-            class="px-5 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-sm font-semibold shadow-sm transition">
+            class="px-5 py-2 rounded-full lg-pill-active hover:brightness-110 text-sm font-semibold transition">
             Lưu món
           </button>
         </div>
@@ -335,26 +554,26 @@
   </div>
 
   <!-- Manage Custom Categories Modal -->
-  <div id="catModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
-      <div class="px-5 py-4 border-b border-[#efe7dd] flex items-center justify-between">
-        <h3 id="catModalTitle" class="text-base font-bold text-[#2c1e16]">Quản lý danh mục</h3>
-        <button id="btnCloseCat" type="button" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+  <div id="catModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+    <div class="lg-modal w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-white/50 flex items-center justify-between">
+        <h3 id="catModalTitle" class="text-base font-bold text-[#261912]">Quản lý danh mục</h3>
+        <button id="btnCloseCat" type="button" class="p-1.5 rounded-full text-[#7c6558] hover:bg-white/60 transition" aria-label="Đóng">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4">
-        <form id="addCatForm" class="space-y-2.5 p-3.5 rounded-xl bg-[#faf7f2] border border-[#e5dacd]">
+        <form id="addCatForm" class="space-y-2.5 p-3.5 rounded-2xl bg-white/45 border border-white/70">
           <div class="text-xs font-bold text-[#5c3d2e]">Thêm danh mục mới (gõ icon từ bàn phím hoặc chọn bên dưới)</div>
           <div class="flex gap-2">
             <input id="newCatIcon" type="text" maxlength="4" value="🍹" aria-label="Icon danh mục"
-              class="w-14 text-center px-2 py-2 rounded-xl border border-[#dfd3c7] bg-white text-base focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+              class="w-14 text-center px-2 py-2 rounded-2xl lg-input text-base focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
             <input id="newCatName" type="text" required placeholder="Vd: Cà phê, Matcha, Đồ nướng..."
-              class="flex-1 px-3 py-2 rounded-xl border border-[#dfd3c7] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+              class="flex-1 px-3 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
             <button type="submit"
-              class="px-3.5 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-xs font-bold transition shrink-0">
+              class="px-4 py-2 rounded-full lg-pill-active hover:brightness-110 text-xs font-bold transition shrink-0">
               Thêm
             </button>
           </div>
@@ -373,22 +592,22 @@
   </div>
 
   <!-- Manage Sizes Modal -->
-  <div id="sizeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
-      <div class="px-5 py-4 border-b border-[#efe7dd] flex items-center justify-between">
-        <h3 id="sizeModalTitle" class="text-base font-bold text-[#2c1e16]">Quản lý Size ly / Phần</h3>
-        <button id="btnCloseSize" type="button" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+  <div id="sizeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+    <div class="lg-modal w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-white/50 flex items-center justify-between">
+        <h3 id="sizeModalTitle" class="text-base font-bold text-[#261912]">Quản lý Size ly / Phần</h3>
+        <button id="btnCloseSize" type="button" class="p-1.5 rounded-full text-[#7c6558] hover:bg-white/60 transition" aria-label="Đóng">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4">
-        <form id="addSizeForm" class="flex gap-2 p-3 rounded-xl bg-[#faf7f2] border border-[#e5dacd]">
+        <form id="addSizeForm" class="flex gap-2 p-3 rounded-2xl bg-white/45 border border-white/70">
           <input id="newSizeName" type="text" required placeholder="Vd: 350ml, 1 Lít, Size L..."
-            class="flex-1 px-3 py-2 rounded-xl border border-[#dfd3c7] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            class="flex-1 px-3 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
           <button type="submit"
-            class="px-3.5 py-2 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-xs font-bold transition shrink-0">
+            class="px-4 py-2 rounded-full lg-pill-active hover:brightness-110 text-xs font-bold transition shrink-0">
             Thêm
           </button>
         </form>
@@ -402,28 +621,28 @@
   </div>
 
   <!-- Backup / Restore Modal -->
-  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-4">
+    <div class="lg-modal w-full max-w-md rounded-3xl p-5 space-y-4 animate-fade-in">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-[#2c1e16]">Sao lưu &amp; Quản lý dữ liệu</h3>
-        <button id="btnCloseBackup" type="button" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+        <h3 class="text-base font-bold text-[#261912]">Sao lưu &amp; Quản lý dữ liệu</h3>
+        <button id="btnCloseBackup" type="button" class="p-1.5 rounded-full text-[#7c6558] hover:bg-white/60 transition" aria-label="Đóng">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
-      <p class="text-xs text-[#7c6558]">Toàn bộ món nước, món nấu và danh mục tự tạo đều lưu tự động trên trình duyệt. Bạn có thể tải file dự phòng hoặc nhập lại khi đổi máy.</p>
+      <p class="text-xs text-[#6e5649]">Toàn bộ món nước, món nấu và danh mục tự tạo đều lưu tự động trên trình duyệt. Bạn có thể tải file dự phòng hoặc nhập lại khi đổi máy.</p>
       <div class="grid grid-cols-1 gap-2.5">
         <button id="btnExportJson" type="button"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#5c3d2e] hover:bg-[#472e22] text-white text-sm font-semibold transition">
+          class="w-full px-4 py-2.5 rounded-full lg-pill-active hover:brightness-110 text-sm font-semibold transition">
           Tải file sao lưu (.json)
         </button>
-        <label class="w-full px-4 py-2.5 rounded-xl border border-[#dfd3c7] bg-[#faf7f2] hover:bg-[#f3ece4] text-center text-sm font-medium text-[#5c3d2e] cursor-pointer transition">
+        <label class="w-full px-4 py-2.5 rounded-full lg-pill hover:brightness-105 text-center text-sm font-medium text-[#5c3d2e] cursor-pointer transition">
           Nhập dữ liệu từ file (.json)
           <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
         </label>
         <button id="btnResetSample" type="button"
-          class="w-full px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-medium transition">
+          class="w-full px-4 py-2.5 rounded-full bg-rose-50/75 border border-rose-200/80 text-rose-700 hover:bg-rose-100/80 text-sm font-medium transition">
           Khôi phục món mẫu cho mục hiện tại
         </button>
       </div>
@@ -431,29 +650,30 @@
   </div>
 
   <!-- Confirm Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
-      <h3 id="confirmTitle" class="text-base font-bold text-[#2c1e16]">Xác nhận xóa</h3>
-      <p id="confirmMessage" class="text-sm text-[#7c6558]">Bạn có chắc muốn xóa mục này?</p>
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-4">
+    <div class="lg-modal w-full max-w-sm rounded-3xl p-5 space-y-4 animate-fade-in">
+      <h3 id="confirmTitle" class="text-base font-bold text-[#261912]">Xác nhận xóa</h3>
+      <p id="confirmMessage" class="text-sm text-[#6e5649]">Bạn có chắc muốn xóa mục này?</p>
       <div class="flex justify-end gap-2">
-        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-[#dfd3c7] text-sm font-medium text-[#5c3d2e] hover:bg-[#f3ece4]">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-full lg-pill text-sm font-medium text-[#5c3d2e] hover:brightness-105">
           Không
         </button>
-        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white text-sm font-semibold shadow-md">
           Xác nhận
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#2c1e16] text-white text-sm font-medium shadow-lg"></div>
+  <!-- Liquid Glass Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[#261912]/80 backdrop-blur-xl border border-white/20 text-white text-sm font-medium shadow-xl"></div>
 
   <script>
     const STORAGE_KEY = 'personal_drink_menu_v1';
     const COOKING_STORAGE_KEY = 'personal_cooking_menu_v1';
     const CATEGORIES_STORAGE_KEY = 'personal_menu_categories_v1';
     const SIZES_STORAGE_KEY = 'personal_menu_sizes_v1';
+    const GLASS_OPACITY_KEY = 'personal_menu_glass_opacity_v1';
 
     const DEFAULT_SIZES = {
       drink: ['500ml', '700ml'],
@@ -478,13 +698,13 @@
     };
 
     const BADGE_PALETTE = [
-      'bg-emerald-50 text-emerald-800 border-emerald-200',
-      'bg-amber-50 text-amber-800 border-amber-200',
-      'bg-orange-50 text-orange-800 border-orange-200',
-      'bg-sky-50 text-sky-800 border-sky-200',
-      'bg-purple-50 text-purple-800 border-purple-200',
-      'bg-rose-50 text-rose-800 border-rose-200',
-      'bg-teal-50 text-teal-800 border-teal-200'
+      'bg-emerald-500/12 text-emerald-900 border-emerald-400/40',
+      'bg-amber-500/14 text-amber-900 border-amber-400/45',
+      'bg-orange-500/14 text-orange-900 border-orange-400/45',
+      'bg-sky-500/12 text-sky-900 border-sky-400/40',
+      'bg-purple-500/12 text-purple-900 border-purple-400/40',
+      'bg-rose-500/12 text-rose-900 border-rose-400/40',
+      'bg-teal-500/12 text-teal-900 border-teal-400/40'
     ];
 
     const DRINK_EMOJIS = [
@@ -749,12 +969,12 @@
       const drawer = document.getElementById('editToolbarDrawer');
 
       if (masterEditMode) {
-        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-emerald-600 bg-emerald-600 text-white shadow-xs transition';
+        btn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border border-emerald-300/80 bg-emerald-600/90 backdrop-blur-md text-white shadow-md transition';
         icon.textContent = '✅';
         label.textContent = 'Xong';
         drawer.classList.add('open');
       } else {
-        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#dfd3c7] bg-white text-[#5c3d2e] hover:bg-[#f3ece4] transition';
+        btn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold lg-pill text-[#5c3d2e] hover:brightness-105 transition';
         icon.textContent = '✏️';
         label.textContent = 'Chỉnh sửa';
         drawer.classList.remove('open');
@@ -763,6 +983,7 @@
 
     function updateModeHeaderUI() {
       const isDrink = appMode === 'drink';
+      document.body.classList.toggle('mode-food', !isDrink);
       document.getElementById('brandBadge').textContent = isDrink ? '🧋' : '🍳';
       document.getElementById('appTitle').textContent = isDrink ? 'Sổ Tay Menu Nước' : 'Sổ Tay Món Nấu';
       document.getElementById('emptyIcon').textContent = isDrink ? '🥤' : '🍲';
@@ -773,11 +994,11 @@
       const btnDrink = document.getElementById('btnModeDrink');
       const btnFood = document.getElementById('btnModeFood');
       if (isDrink) {
-        btnDrink.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white text-[#5c3d2e] shadow-xs';
-        btnFood.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]';
+        btnDrink.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white/85 text-[#5c3d2e] shadow-sm';
+        btnFood.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#6e5649] hover:text-[#261912]';
       } else {
-        btnFood.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white text-[#9a3412] shadow-xs';
-        btnDrink.className = 'px-3 py-1.5 rounded-[10px] text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#7c6558] hover:text-[#2c1e16]';
+        btnFood.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white/85 text-[#9a3412] shadow-sm';
+        btnDrink.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition flex items-center gap-1 text-[#6e5649] hover:text-[#261912]';
       }
 
       const sheet = document.getElementById('menuPaperSheet');
@@ -798,14 +1019,14 @@
         const isActive = activeCategory === cat.id;
         return `
           <button type="button" data-cat="${escapeHtml(cat.id)}"
-            class="cat-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold border transition ${
+            class="cat-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition ${
               isActive
-                ? 'bg-[#5c3d2e] text-white border-[#5c3d2e] shadow-xs'
-                : 'bg-white text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#f3ece4]'
+                ? 'lg-pill-active text-white'
+                : 'lg-pill text-[#5c3d2e] hover:brightness-105'
             }">
             <span>${escapeHtml(cat.icon || '✨')}</span>
             <span>${escapeHtml(cat.label)}</span>
-            <span class="text-[11px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-[#f3ece4] text-[#7c6558]'}">${count}</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-white/60 text-[#7c6558]'}">${count}</span>
           </button>
         `;
       }).join('');
@@ -819,8 +1040,8 @@
         const active = em === selectedEmoji;
         return `
           <button type="button" data-emoji="${em}"
-            class="emoji-btn w-9 h-9 rounded-lg text-lg flex items-center justify-center transition ${
-              active ? 'bg-[#5c3d2e] ring-2 ring-amber-500 scale-105 shadow-xs' : 'bg-white hover:bg-[#efe7dd] border border-[#e8dfd5]'
+            class="emoji-btn w-9 h-9 rounded-xl text-lg flex items-center justify-center transition ${
+              active ? 'bg-[#5c3d2e] ring-2 ring-amber-400 scale-105 shadow-md' : 'bg-white/70 hover:bg-white border border-white/80'
             }">${em}</button>
         `;
       }).join('');
@@ -864,7 +1085,7 @@
         count: items.length,
         html: `
           <div class="mb-5 last:mb-0">
-            <div class="flex items-center justify-between border-b-2 border-dashed border-[#8b5e3c]/40 pb-1.5 mb-2.5">
+            <div class="flex items-center justify-between border-b-2 border-dashed border-[#8b5e3c]/35 pb-1.5 mb-2.5">
               <h3 class="text-base font-extrabold uppercase tracking-wide text-[#6b211a] flex items-center gap-1.5">
                 <span>${escapeHtml(cat.icon || '✨')}</span>
                 <span>${escapeHtml(cat.label)}</span>
@@ -877,12 +1098,12 @@
                   const isSel = d.id === selectedItemId;
                   return `
                     <li data-id="${escapeHtml(d.id)}"
-                      class="overview-item cursor-pointer rounded-lg px-2 py-1.5 flex items-center justify-between gap-2 transition hover:bg-amber-900/10 ${
-                        isSel ? 'bg-amber-900/15 ring-1 ring-amber-700/40' : ''
+                      class="overview-item cursor-pointer rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 transition hover:bg-white/55 ${
+                        isSel ? 'bg-white/75 ring-1 ring-amber-600/50 shadow-xs' : ''
                       }">
                       <div class="flex items-center gap-2 min-w-0">
                         <span class="text-base shrink-0">${escapeHtml(d.emoji || '🥤')}</span>
-                        <span class="font-semibold text-[15px] text-[#2c1e16] truncate">${escapeHtml(d.subName || d.name)}</span>
+                        <span class="font-semibold text-[15px] text-[#261912] truncate">${escapeHtml(d.subName || d.name)}</span>
                       </div>
                       <span class="text-[11px] font-semibold text-[#8b5e3c] shrink-0">${(d.ingredients || []).length} NL</span>
                     </li>
@@ -901,7 +1122,7 @@
       const cats = getModeCategories();
       const isDrink = appMode === 'drink';
       const cols = [[], [], []];
-      const colHeights = [5, 0, 0]; // Col 0 starts with the MENU header card
+      const colHeights = [5, 0, 0];
       let totalShown = 0;
 
       const blocks = cats.map((cat, idx) => {
@@ -915,7 +1136,6 @@
         };
       });
 
-      // Greedy shortest-column-first balancing (largest blocks placed first)
       const sortedBlocks = [...blocks].sort((a, b) => b.weight - a.weight || a.idx - b.idx);
       sortedBlocks.forEach(b => {
         let minCol = 0;
@@ -926,7 +1146,7 @@
       });
 
       const headerCard = `
-        <div class="mb-6 pb-4 border-b-2 border-dashed border-[#8b5e3c]/40 text-center">
+        <div class="mb-6 pb-4 border-b-2 border-dashed border-[#8b5e3c]/35 text-center">
           <div class="text-3xl mb-1">${isDrink ? '🧋' : '🍳'}</div>
           <div class="text-2xl font-extrabold tracking-tight text-[#6b211a]">${isDrink ? 'MENU NƯỚC' : 'THỰC ĐƠN MÓN NẤU'}</div>
           <div class="text-xs font-medium text-[#7c6558] mt-0.5">Chạm vào tên món để xem công thức</div>
@@ -980,13 +1200,13 @@
               return `<button type="button" data-card-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
                 class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${
                   isSz
-                    ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
-                    : 'bg-[#faf7f2] text-[#7c6558] border-[#dfd3c7] hover:bg-[#efe7dd]'
+                    ? 'bg-[#5c3d2e] text-white border-[#5c3d2e] shadow-xs'
+                    : 'bg-white/65 text-[#7c6558] border-white/80 hover:bg-white'
                 }">${escapeHtml(sz)}</button>`;
             }).join('')}
           </div>
         ` : (activeSize ? `
-          <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#faf5ee] text-[#5c3d2e] border border-[#dfd3c7]">
+          <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/65 text-[#5c3d2e] border border-white/80 shadow-xs">
             🥤 ${escapeHtml(activeSize)}
           </span>
         ` : '')
@@ -994,51 +1214,51 @@
 
       return `
         <article data-id="${escapeHtml(item.id)}" tabindex="0"
-          class="drink-card cursor-pointer rounded-2xl bg-white border p-4 flex flex-col justify-between gap-3 ${
-            isSelected ? 'border-amber-600 ring-2 ring-amber-500/25' : 'border-[#e5dacd]'
+          class="drink-card cursor-pointer rounded-3xl p-4 flex flex-col justify-between gap-3 ${
+            isSelected ? 'drink-card-selected' : ''
           }">
-          <div class="flex items-start gap-3">
-            <div class="w-12 h-12 rounded-xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-2xl shrink-0">
+          <div class="flex items-start gap-3 relative z-10">
+            <div class="w-12 h-12 rounded-2xl bg-white/65 border border-white/85 shadow-xs flex items-center justify-center text-2xl shrink-0 backdrop-blur-md">
               ${escapeHtml(item.emoji || '🥤')}
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  ${item.subName ? `<div class="text-[11px] font-semibold text-amber-700/90 truncate leading-tight mb-0.5">${escapeHtml(item.subName)}</div>` : ''}
-                  <h3 class="font-bold text-[#2c1e16] text-base leading-snug truncate">${escapeHtml(item.name)}</h3>
+                  ${item.subName ? `<div class="text-[11px] font-semibold text-amber-800/90 truncate leading-tight mb-0.5">${escapeHtml(item.subName)}</div>` : ''}
+                  <h3 class="font-bold text-[#261912] text-base leading-snug truncate">${escapeHtml(item.name)}</h3>
                 </div>
                 ${sizePillsHtml}
               </div>
-              <span class="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle}">
+              <span class="inline-block mt-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border backdrop-blur-sm ${catStyle}">
                 ${escapeHtml(item.category)}
               </span>
-              ${item.note ? `<p class="mt-2 text-xs text-[#7c6558] line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+              ${item.note ? `<p class="mt-2 text-xs text-[#6e5649] line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
             </div>
           </div>
 
           ${masterEditMode ? `
-            <div class="pt-2 border-t border-[#f3ece4] flex flex-wrap items-center justify-between gap-1.5" data-stop-card="true">
+            <div class="pt-2 border-t border-white/50 flex flex-wrap items-center justify-between gap-1.5 relative z-10" data-stop-card="true">
               <div class="flex items-center gap-1">
                 <button type="button" data-move-item="up" data-id="${escapeHtml(item.id)}" ${canMoveUp ? '' : 'disabled'}
-                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveUp ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
+                  class="w-7 h-7 rounded-xl border border-white/80 bg-white/65 text-xs font-bold flex items-center justify-center ${canMoveUp ? 'hover:bg-white text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
                 <button type="button" data-move-item="down" data-id="${escapeHtml(item.id)}" ${canMoveDown ? '' : 'disabled'}
-                  class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canMoveDown ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Xuống">▼</button>
+                  class="w-7 h-7 rounded-xl border border-white/80 bg-white/65 text-xs font-bold flex items-center justify-center ${canMoveDown ? 'hover:bg-white text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Xuống">▼</button>
                 <select data-move-cat-item="${escapeHtml(item.id)}" aria-label="Chuyển sang danh mục khác"
-                  class="h-7 px-1.5 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-[11px] font-semibold text-[#5c3d2e] max-w-[115px]">
+                  class="h-7 px-1.5 rounded-xl border border-white/80 bg-white/65 text-[11px] font-semibold text-[#5c3d2e] max-w-[115px]">
                   ${cats.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === item.category ? 'selected' : ''}>📁 ${escapeHtml(c.label)}</option>`).join('')}
                 </select>
               </div>
               <div class="flex items-center gap-1">
                 <button type="button" data-card-edit="${escapeHtml(item.id)}"
-                  class="h-7 px-2 rounded-lg border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-[11px] font-semibold text-[#5c3d2e]">✏️ Sửa</button>
+                  class="h-7 px-2.5 rounded-xl border border-white/80 bg-white/75 hover:bg-white text-[11px] font-semibold text-[#5c3d2e]">✏️ Sửa</button>
                 <button type="button" data-card-del="${escapeHtml(item.id)}"
-                  class="h-7 px-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold">🗑️</button>
+                  class="h-7 px-2 rounded-xl border border-rose-200/80 bg-rose-50/70 text-rose-700 hover:bg-rose-100/80 text-[11px] font-semibold">🗑️</button>
               </div>
             </div>
           ` : `
-            <div class="pt-2.5 border-t border-[#f3ece4] flex items-center justify-between text-xs text-[#8d776a]">
+            <div class="pt-2.5 border-t border-white/45 flex items-center justify-between text-xs text-[#7c6558] relative z-10">
               <span>${ingCount} nguyên liệu · ${stepCount} bước</span>
-              <span class="font-semibold text-amber-700">Xem công thức →</span>
+              <span class="font-semibold text-amber-800">Xem công thức →</span>
             </div>
           `}
         </article>
@@ -1112,15 +1332,15 @@
         });
 
         return `
-          <div class="carousel-slide w-full shrink-0 snap-start snap-always px-0.5">
+          <div class="carousel-slide w-full shrink-0 snap-start snap-always px-0.5 pb-1">
             ${list.length ? `
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 ${list.map((item, idx) => buildCardHtml(item, list, idx)).join('')}
               </div>
             ` : `
-              <div class="rounded-2xl border border-dashed border-[#d7c9bb] bg-white/70 p-8 text-center">
+              <div class="rounded-3xl lg-panel p-8 text-center">
                 <div class="text-4xl mb-2">${escapeHtml(tab.icon || '🥤')}</div>
-                <h3 class="font-semibold text-[#2c1e16] mb-1">Chưa có món nào trong "${escapeHtml(tab.label)}"</h3>
+                <h3 class="font-semibold text-[#261912] mb-1">Chưa có món nào trong "${escapeHtml(tab.label)}"</h3>
                 <p class="text-sm text-[#7c6558]">Bấm ✏️ Chỉnh sửa ở góc trên để thêm món vào danh mục này.</p>
               </div>
             `}
@@ -1136,9 +1356,9 @@
       if (!item) {
         return `
           <div class="flex-1 flex flex-col items-center justify-center text-center py-10 px-3">
-            <div class="w-14 h-14 rounded-2xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-3xl mb-3">📖</div>
-            <h3 class="font-bold text-[#2c1e16] mb-1">Chưa chọn món nào</h3>
-            <p class="text-sm text-[#7c6558]">Rê chuột hoặc bấm vào một món bên trái để xem nguyên liệu và công thức.</p>
+            <div class="w-14 h-14 rounded-2xl bg-white/65 border border-white/80 shadow-xs flex items-center justify-center text-3xl mb-3">📖</div>
+            <h3 class="font-bold text-[#261912] mb-1">Chưa chọn món nào</h3>
+            <p class="text-sm text-[#6e5649]">Rê chuột hoặc bấm vào một món bên trái để xem nguyên liệu và công thức.</p>
           </div>
         `;
       }
@@ -1154,15 +1374,15 @@
             <span class="text-xs font-semibold text-[#7c6558] mr-1">Size ly:</span>
             ${sizes.map(sz => `
               <button type="button" data-recipe-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
-                class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${
+                class="px-3 py-1 rounded-full text-xs font-bold transition ${
                   sz === activeSize
-                    ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
-                    : 'bg-[#faf7f2] text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#efe7dd]'
+                    ? 'lg-pill-active text-white'
+                    : 'lg-pill text-[#5c3d2e] hover:brightness-105'
                 }">${escapeHtml(sz)}</button>
             `).join('')}
           </div>
         ` : (activeSize ? `
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#faf5ee] border border-[#dfd3c7] text-xs font-bold text-[#5c3d2e]">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/65 border border-white/80 shadow-xs text-xs font-bold text-[#5c3d2e]">
             <span>🥤 Ly ${escapeHtml(activeSize)}</span>
           </div>
         ` : '')
@@ -1171,8 +1391,8 @@
       const ingredientsHtml = recipe.ingredients.length
         ? `<ul class="space-y-1.5">
             ${recipe.ingredients.map(ing => `
-              <li class="flex items-start gap-2 text-sm text-[#3c2a20]">
-                <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0"></span>
+              <li class="flex items-start gap-2 text-sm text-[#342219]">
+                <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-amber-600 shrink-0 shadow-[0_0_6px_rgba(217,119,6,0.5)]"></span>
                 <span>${escapeHtml(ing)}</span>
               </li>
             `).join('')}
@@ -1182,8 +1402,8 @@
       const stepsHtml = recipe.steps.length
         ? `<ol class="space-y-2.5">
             ${recipe.steps.map((step, idx) => `
-              <li class="flex items-start gap-2.5 text-sm text-[#3c2a20]">
-                <span class="w-5 h-5 rounded-full bg-[#efe7dd] text-[#5c3d2e] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+              <li class="flex items-start gap-2.5 text-sm text-[#342219]">
+                <span class="w-5 h-5 rounded-full bg-white/75 border border-white/85 text-[#5c3d2e] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 shadow-xs">${idx + 1}</span>
                 <span class="leading-relaxed">${escapeHtml(step)}</span>
               </li>
             `).join('')}
@@ -1194,19 +1414,19 @@
         <div class="space-y-4 animate-fade-in">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-12 h-12 rounded-xl bg-[#faf5ee] border border-[#efe7dd] flex items-center justify-center text-2xl shrink-0">
+              <div class="w-12 h-12 rounded-2xl bg-white/70 border border-white/85 shadow-xs flex items-center justify-center text-2xl shrink-0">
                 ${escapeHtml(item.emoji || '🥤')}
               </div>
               <div class="min-w-0">
-                <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle} mb-1">
+                <span class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${catStyle} mb-1">
                   ${escapeHtml(item.category)}
                 </span>
-                ${item.subName ? `<div class="text-xs font-semibold text-amber-700 leading-snug mb-0.5">${escapeHtml(item.subName)}</div>` : ''}
-                <h2 class="text-lg font-bold text-[#2c1e16] leading-snug">${escapeHtml(item.name)}</h2>
+                ${item.subName ? `<div class="text-xs font-semibold text-amber-800 leading-snug mb-0.5">${escapeHtml(item.subName)}</div>` : ''}
+                <h2 class="text-lg font-bold text-[#261912] leading-snug">${escapeHtml(item.name)}</h2>
               </div>
             </div>
             ${isMobile ? `
-              <button type="button" data-action="close-mobile-recipe" class="p-1.5 rounded-lg text-[#7c6558] hover:bg-[#f3ece4]" aria-label="Đóng">
+              <button type="button" data-action="close-mobile-recipe" class="p-1.5 rounded-full text-[#7c6558] hover:bg-white/60 transition" aria-label="Đóng">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -1217,29 +1437,29 @@
           ${recipeSizeHtml}
 
           ${item.note ? `
-            <div class="px-3.5 py-2.5 rounded-xl bg-[#faf7f2] border border-[#efe7dd] text-xs text-[#6e5649]">
+            <div class="px-3.5 py-2.5 rounded-2xl bg-white/55 border border-white/75 text-xs text-[#5c3d2e] shadow-xs">
               💡 ${escapeHtml(item.note)}
             </div>
           ` : ''}
 
           <div>
-            <h4 class="text-xs font-bold uppercase tracking-wider text-[#7c6558] mb-2">Nguyên liệu</h4>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-[#6e5649] mb-2">Nguyên liệu</h4>
             ${ingredientsHtml}
           </div>
 
-          <div class="pt-3 border-t border-[#f3ece4]">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-[#7c6558] mb-2">${appMode === 'drink' ? 'Công thức pha chế' : 'Cách nấu'}</h4>
+          <div class="pt-3 border-t border-white/50">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-[#6e5649] mb-2">${appMode === 'drink' ? 'Công thức pha chế' : 'Cách nấu'}</h4>
             ${stepsHtml}
           </div>
 
           ${masterEditMode ? `
-            <div class="pt-3 border-t border-[#f3ece4] flex items-center gap-2">
+            <div class="pt-3 border-t border-white/50 flex items-center gap-2">
               <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}"
-                class="flex-1 px-3.5 py-2 rounded-xl border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-sm font-semibold text-[#5c3d2e] transition">
+                class="flex-1 px-3.5 py-2 rounded-full lg-pill hover:brightness-105 text-sm font-semibold text-[#5c3d2e] transition">
                 ✏️ Sửa công thức
               </button>
               <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}"
-                class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-semibold transition">
+                class="px-4 py-2 rounded-full bg-rose-50/75 border border-rose-200/80 text-rose-700 hover:bg-rose-100/80 text-sm font-semibold transition">
                 🗑️ Xóa
               </button>
             </div>
@@ -1314,10 +1534,10 @@
         const hasData = formDraftSizeRecipes[sz] && (formDraftSizeRecipes[sz].ingredients.length || formDraftSizeRecipes[sz].steps.length);
         return `
           <button type="button" data-form-size="${escapeHtml(sz)}"
-            class="px-3 py-1 rounded-full text-xs font-bold border transition flex items-center gap-1 ${
+            class="px-3 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 ${
               active
-                ? 'bg-[#5c3d2e] text-white border-[#5c3d2e]'
-                : 'bg-white text-[#5c3d2e] border-[#dfd3c7] hover:bg-[#efe7dd]'
+                ? 'lg-pill-active text-white'
+                : 'lg-pill text-[#5c3d2e] hover:brightness-105'
             }">
             <span>${escapeHtml(sz)}</span>
             ${hasData ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-amber-300' : 'bg-emerald-500'}"></span>` : ''}
@@ -1399,8 +1619,8 @@
       const cur = document.getElementById('newCatIcon').value;
       picker.innerHTML = list.map(em => `
         <button type="button" data-pick-new-icon="${em}"
-          class="w-8 h-8 rounded-lg shrink-0 text-base flex items-center justify-center transition ${
-            em === cur ? 'bg-[#5c3d2e] ring-2 ring-amber-500' : 'bg-white border border-[#e5dacd] hover:bg-[#efe7dd]'
+          class="w-8 h-8 rounded-xl shrink-0 text-base flex items-center justify-center transition ${
+            em === cur ? 'bg-[#5c3d2e] ring-2 ring-amber-400 shadow-sm' : 'bg-white/70 border border-white/80 hover:bg-white'
           }">${em}</button>
       `).join('');
     }
@@ -1419,46 +1639,46 @@
 
         if (editingCatIdx === idx) {
           return `
-            <li class="p-3 rounded-xl border-2 border-amber-500/60 bg-[#faf7f2] space-y-2.5">
+            <li class="p-3 rounded-2xl border-2 border-amber-500/60 bg-white/60 space-y-2.5">
               <div class="flex gap-2">
                 <input id="editCatIconInput" type="text" maxlength="4" value="${escapeHtml(c.icon || '✨')}" aria-label="Icon danh mục"
-                  class="w-12 text-center px-1.5 py-1.5 rounded-xl border border-[#dfd3c7] bg-white text-base focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+                  class="w-12 text-center px-1.5 py-1.5 rounded-xl lg-input text-base focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
                 <input id="editCatNameInput" type="text" value="${escapeHtml(c.label)}" aria-label="Tên danh mục"
-                  class="flex-1 px-3 py-1.5 rounded-xl border border-[#dfd3c7] bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+                  class="flex-1 px-3 py-1.5 rounded-xl lg-input text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
               </div>
               <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 ${iconPool.map(em => `
                   <button type="button" data-pick-edit-icon="${em}"
-                    class="w-7 h-7 rounded-lg shrink-0 text-sm flex items-center justify-center bg-white border border-[#e5dacd] hover:bg-[#efe7dd]">${em}</button>
+                    class="w-7 h-7 rounded-lg shrink-0 text-sm flex items-center justify-center bg-white/80 border border-white hover:bg-white">${em}</button>
                 `).join('')}
               </div>
               <div class="flex justify-end gap-1.5">
                 <button type="button" data-cancel-edit-cat="true"
-                  class="px-3 py-1 rounded-lg border border-[#dfd3c7] bg-white text-xs font-semibold text-[#5c3d2e]">Hủy</button>
+                  class="px-3 py-1 rounded-full lg-pill text-xs font-semibold text-[#5c3d2e]">Hủy</button>
                 <button type="button" data-save-edit-cat="${idx}"
-                  class="px-3 py-1 rounded-lg bg-[#5c3d2e] text-white text-xs font-bold">Lưu</button>
+                  class="px-3 py-1 rounded-full lg-pill-active text-white text-xs font-bold">Lưu</button>
               </div>
             </li>
           `;
         }
 
         return `
-          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#e5dacd] bg-white">
+          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border border-white/75 bg-white/55">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-lg">${escapeHtml(c.icon || '✨')}</span>
-              <span class="font-semibold text-sm text-[#2c1e16] truncate">${escapeHtml(c.label)}</span>
+              <span class="font-semibold text-sm text-[#261912] truncate">${escapeHtml(c.label)}</span>
               <span class="text-xs text-[#8d776a]">(${count})</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-move-cat="up" data-cat-idx="${idx}" ${canUp ? '' : 'disabled'}
-                class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canUp ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
+                class="w-7 h-7 rounded-xl border border-white/80 bg-white/70 text-xs font-bold flex items-center justify-center ${canUp ? 'hover:bg-white text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
               <button type="button" data-move-cat="down" data-cat-idx="${idx}" ${canDown ? '' : 'disabled'}
-                class="w-7 h-7 rounded-lg border border-[#dfd3c7] bg-[#faf7f2] text-xs font-bold flex items-center justify-center ${canDown ? 'hover:bg-[#efe7dd] text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Xuống">▼</button>
+                class="w-7 h-7 rounded-xl border border-white/80 bg-white/70 text-xs font-bold flex items-center justify-center ${canDown ? 'hover:bg-white text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Xuống">▼</button>
               <button type="button" data-edit-cat="${idx}"
-                class="h-7 px-2 rounded-lg border border-[#dfd3c7] bg-white hover:bg-[#f3ece4] text-xs font-semibold text-[#5c3d2e]" title="Đổi tên / icon">✏️</button>
+                class="h-7 px-2 rounded-xl border border-white/80 bg-white/70 hover:bg-white text-xs font-semibold text-[#5c3d2e]" title="Đổi tên / icon">✏️</button>
               ${canDel ? `
                 <button type="button" data-del-cat="${escapeHtml(c.id)}"
-                  class="h-7 px-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                  class="h-7 px-2 rounded-xl border border-rose-200/80 bg-rose-50/70 text-xs font-semibold text-rose-600 hover:bg-rose-100/80 transition">
                   Xóa
                 </button>
               ` : ''}
@@ -1532,51 +1752,202 @@
     document.getElementById('btnModeDrink').addEventListener('click', () => switchMode('drink'));
     document.getElementById('btnModeFood').addEventListener('click', () => switchMode('food'));
 
-    function setCatsExpanded(expanded) {
-      catsExpanded = expanded;
-      const nav = document.getElementById('categoryTabs');
-      const pill = document.getElementById('catExpandPill');
-      if (catsExpanded) {
-        nav.classList.remove('overflow-x-auto', 'no-scrollbar');
-        nav.classList.add('flex-wrap');
-        pill.classList.remove('w-9', 'bg-[#d3c4b5]');
-        pill.classList.add('w-14', 'bg-[#8b5e3c]');
-      } else {
-        nav.classList.add('overflow-x-auto', 'no-scrollbar');
-        nav.classList.remove('flex-wrap');
-        pill.classList.add('w-9', 'bg-[#d3c4b5]');
-        pill.classList.remove('w-14', 'bg-[#8b5e3c]');
+    // Glass Opacity Control (15% - 95% -> maps to frosted alpha)
+    function applyGlassOpacity(pct) {
+      const clamped = Math.max(15, Math.min(95, Number(pct) || 62));
+      const t = (clamped - 15) / 80; // 0 (ultra-transparent) -> 1 (frosted)
+      const root = document.documentElement.style;
+      root.setProperty('--glass-alpha-top', (0.14 + t * 0.72).toFixed(2));
+      root.setProperty('--glass-alpha-bot', (0.05 + t * 0.50).toFixed(2));
+      root.setProperty('--glass-strong-top', (0.20 + t * 0.72).toFixed(2));
+      root.setProperty('--glass-strong-bot', (0.08 + t * 0.56).toFixed(2));
+      root.setProperty('--glass-modal-top', (0.34 + t * 0.60).toFixed(2));
+      root.setProperty('--glass-modal-bot', (0.22 + t * 0.64).toFixed(2));
+      root.setProperty('--glass-header-top', (0.18 + t * 0.68).toFixed(2));
+      root.setProperty('--glass-header-bot', (0.08 + t * 0.52).toFixed(2));
+      root.setProperty('--glass-pill-top', (0.18 + t * 0.70).toFixed(2));
+      root.setProperty('--glass-pill-bot', (0.08 + t * 0.48).toFixed(2));
+
+      const slider = document.getElementById('glassOpacitySlider');
+      const valEl = document.getElementById('glassOpacityValue');
+      if (slider) slider.value = String(clamped);
+      if (valEl) valEl.textContent = `${clamped}%`;
+    }
+
+    function loadGlassOpacity() {
+      try {
+        const saved = localStorage.getItem(GLASS_OPACITY_KEY);
+        if (saved !== null) applyGlassOpacity(Number(saved));
+      } catch (e) { /* ignore */ }
+    }
+
+    document.getElementById('glassOpacitySlider').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      applyGlassOpacity(val);
+      try { localStorage.setItem(GLASS_OPACITY_KEY, String(val)); } catch (err) { /* ignore */ }
+    });
+
+    // Smooth Finger-Tracking Category Drawer
+    const catWrap = document.getElementById('catDrawerWrap');
+    const catNav = document.getElementById('categoryTabs');
+    const catPill = document.getElementById('catExpandPill');
+    const catHandle = document.getElementById('catExpandHandle');
+
+    let catCollapsedH = 44;
+    let catExpandedH = 120;
+    let catDragActive = false;
+    let catDragMoved = false;
+    let catStartY = 0;
+    let catStartH = 44;
+    let catCurrentH = 44;
+    let catLastY = 0;
+    let catVelocityY = 0;
+    let catCollapseTimer = null;
+
+    function measureCatHeights() {
+      const wasWrapped = catNav.classList.contains('flex-wrap');
+      // Measure single-row collapsed height
+      catNav.classList.remove('flex-wrap');
+      catNav.classList.add('overflow-x-auto', 'no-scrollbar');
+      catCollapsedH = Math.max(40, catNav.offsetHeight);
+
+      // Measure multi-row expanded height
+      catNav.classList.remove('overflow-x-auto', 'no-scrollbar');
+      catNav.classList.add('flex-wrap');
+      catExpandedH = Math.max(catCollapsedH, catNav.scrollHeight);
+
+      if (!wasWrapped) {
+        catNav.classList.remove('flex-wrap');
+        catNav.classList.add('overflow-x-auto', 'no-scrollbar');
       }
     }
 
-    const catHandle = document.getElementById('catExpandHandle');
-    let handleStartY = 0;
-    let handleMoved = false;
+    function updateCatPillProgress(h) {
+      const span = Math.max(1, catExpandedH - catCollapsedH);
+      const p = Math.max(0, Math.min(1, (h - catCollapsedH) / span));
+      catPill.style.width = `${36 + p * 20}px`;
+      catPill.style.backgroundColor = p > 0.45 ? '#8b5e3c' : 'rgba(184, 159, 141, 0.8)';
+    }
+
+    function setCatsExpanded(expanded, animate = true) {
+      clearTimeout(catCollapseTimer);
+      catsExpanded = expanded;
+      measureCatHeights();
+
+      if (!animate) catWrap.classList.add('dragging');
+      else catWrap.classList.remove('dragging');
+
+      if (expanded) {
+        catNav.classList.remove('overflow-x-auto', 'no-scrollbar');
+        catNav.classList.add('flex-wrap');
+        if (catWrap.style.height === '' || catWrap.style.height === 'auto') {
+          catWrap.style.height = `${catCollapsedH}px`;
+          void catWrap.offsetHeight;
+        }
+        catCurrentH = catExpandedH;
+        catWrap.style.height = `${catExpandedH}px`;
+        updateCatPillProgress(catExpandedH);
+      } else {
+        if (catWrap.style.height === '' || catWrap.style.height === 'auto') {
+          catWrap.style.height = `${catWrap.offsetHeight || catExpandedH}px`;
+          void catWrap.offsetHeight;
+        }
+        catCurrentH = catCollapsedH;
+        catWrap.style.height = `${catCollapsedH}px`;
+        updateCatPillProgress(catCollapsedH);
+        catCollapseTimer = setTimeout(() => {
+          if (!catsExpanded && !catDragActive) {
+            catNav.classList.remove('flex-wrap');
+            catNav.classList.add('overflow-x-auto', 'no-scrollbar');
+            catWrap.style.height = '';
+          }
+        }, animate ? 330 : 0);
+      }
+      if (!animate) {
+        requestAnimationFrame(() => catWrap.classList.remove('dragging'));
+      }
+    }
+
+    function startCatDrag(clientY) {
+      clearTimeout(catCollapseTimer);
+      measureCatHeights();
+      catDragActive = true;
+      catDragMoved = false;
+      catStartY = clientY;
+      catLastY = clientY;
+      catVelocityY = 0;
+
+      catStartH = catsExpanded ? catExpandedH : catCollapsedH;
+      catCurrentH = catStartH;
+
+      catNav.classList.remove('overflow-x-auto', 'no-scrollbar');
+      catNav.classList.add('flex-wrap');
+      catWrap.classList.add('dragging');
+      catWrap.style.height = `${catStartH}px`;
+    }
+
+    function moveCatDrag(clientY) {
+      if (!catDragActive) return;
+      const dy = clientY - catStartY;
+      if (Math.abs(dy) > 5) catDragMoved = true;
+      catVelocityY = clientY - catLastY;
+      catLastY = clientY;
+
+      const nextH = Math.max(catCollapsedH, Math.min(catExpandedH, catStartH + dy));
+      catCurrentH = nextH;
+      catWrap.style.height = `${nextH}px`;
+      updateCatPillProgress(nextH);
+    }
+
+    function endCatDrag() {
+      if (!catDragActive) return;
+      catDragActive = false;
+      catWrap.classList.remove('dragging');
+      if (!catDragMoved) return;
+
+      const span = Math.max(1, catExpandedH - catCollapsedH);
+      const progress = (catCurrentH - catCollapsedH) / span;
+      let shouldExpand = progress > 0.35;
+      if (catVelocityY > 3) shouldExpand = true;
+      else if (catVelocityY < -3) shouldExpand = false;
+      setCatsExpanded(shouldExpand, true);
+    }
 
     catHandle.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
-      handleStartY = e.touches[0].clientY;
-      handleMoved = false;
+      startCatDrag(e.touches[0].clientY);
     }, { passive: true });
 
     catHandle.addEventListener('touchmove', (e) => {
       if (e.touches.length !== 1) return;
-      const dy = e.touches[0].clientY - handleStartY;
-      if (dy > 16 && !catsExpanded) {
-        handleMoved = true;
-        setCatsExpanded(true);
-      } else if (dy < -16 && catsExpanded) {
-        handleMoved = true;
-        setCatsExpanded(false);
-      }
+      moveCatDrag(e.touches[0].clientY);
     }, { passive: true });
 
+    catHandle.addEventListener('touchend', endCatDrag, { passive: true });
+    catHandle.addEventListener('touchcancel', endCatDrag, { passive: true });
+
+    catHandle.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
+      startCatDrag(e.clientY);
+      catHandle.setPointerCapture(e.pointerId);
+    });
+
+    catHandle.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      moveCatDrag(e.clientY);
+    });
+
+    catHandle.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch') return;
+      endCatDrag();
+    });
+
     catHandle.addEventListener('click', () => {
-      if (handleMoved) {
-        handleMoved = false;
+      if (catDragMoved) {
+        catDragMoved = false;
         return;
       }
-      setCatsExpanded(!catsExpanded);
+      setCatsExpanded(!catsExpanded, true);
     });
 
     document.getElementById('categoryTabs').addEventListener('click', (e) => {
@@ -1593,7 +1964,6 @@
       scrollCarouselToActive(isFar);
     });
 
-    // Auto-collapse expanded category bar when user scrolls or touches list below
     const mainEl = document.querySelector('main');
     mainEl.addEventListener('touchstart', () => {
       if (catsExpanded) setCatsExpanded(false);
@@ -1722,11 +2092,7 @@
       const id = card.dataset.id;
       selectedItemId = id;
       document.querySelectorAll('.drink-card').forEach(el => {
-        const active = el.dataset.id === id;
-        el.classList.toggle('border-amber-600', active);
-        el.classList.toggle('ring-2', active);
-        el.classList.toggle('ring-amber-500/25', active);
-        el.classList.toggle('border-[#e5dacd]', !active);
+        el.classList.toggle('drink-card-selected', el.dataset.id === id);
       });
       renderDesktopRecipe();
       if (window.innerWidth < 1024) openMobileRecipe(id);
@@ -1741,11 +2107,7 @@
         selectedItemId = id;
         renderDesktopRecipe();
         document.querySelectorAll('.drink-card').forEach(el => {
-          const active = el.dataset.id === id;
-          el.classList.toggle('border-amber-600', active);
-          el.classList.toggle('ring-2', active);
-          el.classList.toggle('ring-amber-500/25', active);
-          el.classList.toggle('border-[#e5dacd]', !active);
+          el.classList.toggle('drink-card-selected', el.dataset.id === id);
         });
       }
     });
@@ -2037,10 +2399,10 @@
       const listEl = document.getElementById('sizeManagerList');
       const sizes = getModeSizes();
       listEl.innerHTML = sizes.length ? sizes.map(sz => `
-        <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#e5dacd] bg-white">
-          <span class="font-bold text-sm text-[#2c1e16]">🥤 ${escapeHtml(sz)}</span>
+        <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border border-white/75 bg-white/55">
+          <span class="font-bold text-sm text-[#261912]">🥤 ${escapeHtml(sz)}</span>
           <button type="button" data-del-size="${escapeHtml(sz)}"
-            class="h-7 px-2.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+            class="h-7 px-2.5 rounded-xl border border-rose-200/80 bg-rose-50/70 text-xs font-semibold text-rose-600 hover:bg-rose-100/80 transition">
             Xóa
           </button>
         </li>
@@ -2315,6 +2677,7 @@
     });
 
     // Init
+    loadGlassOpacity();
     loadAllData();
     if (drinks.length > 0) selectedItemId = drinks[0].id;
     renderAll();
