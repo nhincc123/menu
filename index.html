@@ -17,6 +17,15 @@
     * { -webkit-tap-highlight-color: transparent; }
 
     :root {
+      --glass-sat: 145%;
+      --mesh-sat: 100%;
+      --theme-accent: #5c3d2e;
+      --theme-accent-2: #442b1f;
+      --theme-accent-rgb: 92, 61, 46;
+      --theme-blur-tint-rgb: 212, 231, 255;
+      --theme-blur-modal-bot-rgb: 168, 206, 255;
+      --theme-mesh-liquid: radial-gradient(circle at 12% 14%, #fde6c4 0%, transparent 48%), radial-gradient(circle at 86% 18%, #f8d4ba 0%, transparent 45%), radial-gradient(circle at 74% 82%, #e6d5c3 0%, transparent 52%), radial-gradient(circle at 18% 84%, #d9eadf 0%, transparent 46%), linear-gradient(160deg, #faf5ee 0%, #efe4d6 100%);
+      --theme-mesh-blur: linear-gradient(165deg, #a7cbff 0%, #7db2ff 44%, #4f86f7 100%);
       --glass-alpha-top: 0.62;
       --glass-alpha-bot: 0.30;
       --glass-strong-top: 0.78;
@@ -51,12 +60,9 @@
       z-index: -1;
       pointer-events: none;
       overflow: hidden;
-      background: radial-gradient(circle at 12% 14%, #fde6c4 0%, transparent 48%),
-                  radial-gradient(circle at 86% 18%, #f8d4ba 0%, transparent 45%),
-                  radial-gradient(circle at 74% 82%, #e6d5c3 0%, transparent 52%),
-                  radial-gradient(circle at 18% 84%, #d9eadf 0%, transparent 46%),
-                  linear-gradient(160deg, #faf5ee 0%, #efe4d6 100%);
-      transition: filter 0.45s ease;
+      background: var(--theme-mesh-liquid);
+      filter: saturate(var(--mesh-sat));
+      transition: background 0.35s ease, filter 0.2s ease;
     }
     body.mode-food .ambient-mesh {
       background: radial-gradient(circle at 14% 16%, #fed7aa 0%, transparent 48%),
@@ -65,66 +71,163 @@
                   radial-gradient(circle at 18% 82%, #f3e2d0 0%, transparent 46%),
                   linear-gradient(160deg, #fcf6ee 0%, #f5e6d4 100%);
     }
+    /* Static GPU-friendly ambient glows (zero per-frame blur invalidation for locked 120fps) */
     .ambient-orb {
       position: absolute;
       border-radius: 9999px;
-      filter: blur(64px);
       opacity: 0.65;
-      transform: translate3d(0, 0, 0);
-      animation: floatOrb 18s ease-in-out infinite alternate;
+      pointer-events: none;
     }
     .ambient-orb-1 {
-      width: 380px;
-      height: 380px;
-      top: -90px;
-      left: -80px;
-      background: rgba(245, 158, 11, 0.24);
+      width: 460px;
+      height: 460px;
+      top: -120px;
+      left: -100px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, transparent 70%);
     }
     .ambient-orb-2 {
-      width: 340px;
-      height: 340px;
-      top: 22%;
-      right: -100px;
-      background: rgba(217, 119, 6, 0.18);
-      animation-delay: -6s;
-    }
-    .ambient-orb-3 {
       width: 420px;
       height: 420px;
-      bottom: -120px;
-      left: 28%;
-      background: rgba(16, 185, 129, 0.13);
-      animation-delay: -11s;
+      top: 18%;
+      right: -120px;
+      background: radial-gradient(circle, rgba(217, 119, 6, 0.20) 0%, transparent 70%);
     }
-    @keyframes floatOrb {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(28px, -22px, 0) scale(1.08); }
+    .ambient-orb-3 {
+      width: 480px;
+      height: 480px;
+      bottom: -140px;
+      left: 22%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    /* Authentic Flyme Blur Mode (body.style-blur) — Borderless, silky diffused frost, 120fps GPU-light */
+    body.style-blur {
+      color: #0f172a;
+    }
+    body.style-blur .ambient-mesh {
+      background: var(--theme-mesh-blur);
+    }
+    body.style-blur.mode-food .ambient-mesh {
+      background: var(--theme-mesh-blur);
+    }
+    body.style-blur .ambient-orb-1 {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.42) 0%, transparent 70%);
+    }
+    body.style-blur .ambient-orb-2 {
+      background: radial-gradient(circle, rgba(var(--theme-blur-tint-rgb), 0.45) 0%, transparent 70%);
+    }
+    body.style-blur .ambient-orb-3 {
+      background: radial-gradient(circle, rgba(var(--theme-accent-rgb), 0.26) 0%, transparent 70%);
+    }
+
+    body.style-blur .lg-header {
+      background: linear-gradient(180deg, rgba(255, 255, 255, calc(var(--glass-header-bot) * 0.42)) 0%, rgba(255, 255, 255, calc(var(--glass-header-bot) * 0.18)) 100%);
+      backdrop-filter: blur(24px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(24px) saturate(var(--glass-sat));
+      border-bottom: none;
+      box-shadow: 0 6px 24px -10px rgba(15, 35, 95, 0.08);
+    }
+    body.style-blur .drink-card {
+      background: rgba(255, 255, 255, calc(var(--glass-alpha-bot) * 0.72));
+      backdrop-filter: blur(24px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(24px) saturate(var(--glass-sat));
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      box-shadow: 0 8px 24px -10px rgba(15, 35, 95, 0.10);
+    }
+    body.style-blur .drink-card::before {
+      display: none;
+    }
+    body.style-blur .drink-card-selected {
+      background: rgba(255, 255, 255, calc(var(--glass-strong-bot) * 0.85)) !important;
+      border-color: rgba(var(--theme-accent-rgb), 0.50) !important;
+      box-shadow: 0 10px 26px -8px rgba(var(--theme-accent-rgb), 0.20), 0 0 0 2px rgba(var(--theme-accent-rgb), 0.16) !important;
+    }
+    body.style-blur .lg-panel {
+      background: rgba(255, 255, 255, calc(var(--glass-strong-bot) * 0.76));
+      backdrop-filter: blur(26px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(26px) saturate(var(--glass-sat));
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      box-shadow: 0 12px 32px -10px rgba(15, 35, 95, 0.12);
+    }
+    body.style-blur .lg-modal {
+      background: linear-gradient(175deg, rgba(255, 255, 255, calc(var(--glass-alpha-top) * 0.42)) 0%, rgba(var(--theme-blur-modal-bot-rgb), calc(var(--glass-alpha-bot) * 0.55)) 100%);
+      backdrop-filter: blur(48px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(48px) saturate(var(--glass-sat));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 20px 52px -14px rgba(15, 23, 42, 0.22);
+    }
+    body.style-blur .lg-backdrop {
+      background-color: rgba(var(--theme-accent-rgb), 0.05) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    /* No nested backdrop-filter on inner pills in Blur mode -> massive 120fps boost */
+    body.style-blur .lg-pill {
+      background: rgba(255, 255, 255, var(--glass-pill-bot));
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+      color: #1e293b;
+    }
+    body.style-blur .lg-pill-active {
+      background: var(--theme-accent);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: none;
+      box-shadow: 0 6px 16px -4px rgba(29, 107, 243, 0.42);
+      color: #ffffff;
+    }
+    body.style-blur .lg-input {
+      background: rgba(255, 255, 255, var(--glass-pill-top));
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      box-shadow: none;
+      color: #0f172a;
+    }
+    body.style-blur .lg-segmented {
+      background: rgba(15, 23, 42, 0.10);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: none;
+    }
+    body.style-blur .lg-inner-surface {
+      background: rgba(255, 255, 255, 0.44) !important;
+      border-color: rgba(255, 255, 255, 0.18) !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    body.style-blur .lg-divider {
+      border-color: rgba(255, 255, 255, 0.24) !important;
+    }
+
     /* Core Liquid Glass Materials */
     .lg-header {
       background: linear-gradient(180deg, rgba(255, 255, 255, var(--glass-header-top)) 0%, rgba(255, 255, 255, var(--glass-header-bot)) 100%);
-      backdrop-filter: blur(26px) saturate(185%);
-      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      backdrop-filter: blur(26px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(26px) saturate(var(--glass-sat));
       border-bottom: 1px solid rgba(255, 255, 255, 0.72);
       box-shadow: 0 8px 28px -10px rgba(62, 39, 24, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.45);
     }
 
     .lg-panel {
       background: var(--glass-bg-strong);
-      backdrop-filter: blur(28px) saturate(190%);
-      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      backdrop-filter: blur(28px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(28px) saturate(var(--glass-sat));
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
     }
 
     .lg-modal {
       background: linear-gradient(155deg, rgba(255, 255, 255, var(--glass-modal-top)) 0%, rgba(255, 250, 245, var(--glass-modal-bot)) 100%);
-      backdrop-filter: blur(36px) saturate(200%);
-      -webkit-backdrop-filter: blur(36px) saturate(200%);
+      backdrop-filter: blur(36px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(36px) saturate(var(--glass-sat));
       border: 1px solid rgba(255, 255, 255, 0.85);
       box-shadow: 0 24px 60px -12px rgba(44, 30, 22, 0.28), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
     }
@@ -140,8 +243,8 @@
     /* Smooth Category Drawer */
     .cat-drawer-wrap {
       overflow: hidden;
-      will-change: height;
-      transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: height, opacity;
+      transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     }
     .cat-drawer-wrap.dragging {
       transition: none !important;
@@ -178,7 +281,7 @@
     }
 
     .lg-pill-active {
-      background: linear-gradient(145deg, rgba(92, 61, 46, 0.92) 0%, rgba(68, 43, 31, 0.86) 100%);
+      background: linear-gradient(145deg, var(--theme-accent) 0%, var(--theme-accent-2) 100%);
       backdrop-filter: blur(16px) saturate(180%);
       -webkit-backdrop-filter: blur(16px) saturate(180%);
       border: 1px solid rgba(255, 255, 255, 0.35);
@@ -214,8 +317,8 @@
     .drink-card {
       contain: layout style paint;
       background: var(--glass-bg);
-      backdrop-filter: blur(22px) saturate(185%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      backdrop-filter: blur(22px) saturate(var(--glass-sat));
+      -webkit-backdrop-filter: blur(22px) saturate(var(--glass-sat));
       border: 1px solid rgba(255, 255, 255, 0.72);
       box-shadow: var(--glass-shadow);
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
@@ -247,12 +350,20 @@
       box-shadow: 0 14px 34px -8px rgba(217, 119, 6, 0.24), 0 0 0 2px rgba(245, 158, 11, 0.25), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95) !important;
     }
 
+    /* OriginOS 6-style ultra-smooth spring motion (120fps GPU transform + opacity only) */
     @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translate3d(0, 12px, 0) scale3d(0.98, 0.98, 1); }
-      to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+      0% { opacity: 0; transform: translate3d(0, 16px, 0) scale3d(0.96, 0.96, 1); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
     }
     .animate-fade-in {
-      animation: fadeSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: fadeSlideIn 0.28s cubic-bezier(0.18, 0.9, 0.22, 1) forwards;
+      will-change: transform, opacity;
+    }
+    button, .cat-tab {
+      transition: transform 0.22s cubic-bezier(0.18, 0.9, 0.22, 1), background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+    button:active:not(:disabled), .cat-tab:active {
+      transform: scale3d(0.96, 0.96, 1);
     }
 
     .edit-drawer {
@@ -302,7 +413,7 @@
           </div>
           <div class="min-w-0 flex items-center gap-2">
             <h1 id="appTitle" class="text-sm sm:text-base font-extrabold tracking-tight text-[#261912] truncate">Sổ Tay Menu Nước</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-white/55 text-[#7c5844] border border-white/75 shadow-xs">
+            <span id="styleBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-white/55 text-[#7c5844] border border-white/75 shadow-xs">
               Liquid Glass
             </span>
           </div>
@@ -344,11 +455,37 @@
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full lg-pill hover:brightness-105 text-[#6e5649] text-xs font-medium transition">
               <span>💾 Sao lưu</span>
             </button>
+            <div class="inline-flex p-0.5 rounded-full lg-segmented shrink-0" role="group" aria-label="Kiểu giao diện kính">
+              <button id="btnStyleLiquid" type="button"
+                class="px-2.5 py-1 rounded-full text-xs font-bold transition bg-white/85 text-[#5c3d2e] shadow-sm">
+                ✨ Liquid Glass
+              </button>
+              <button id="btnStyleBlur" type="button"
+                class="px-2.5 py-1 rounded-full text-xs font-bold transition text-[#6e5649] hover:text-[#261912]">
+                🌫️ Blur
+              </button>
+            </div>
             <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full lg-pill text-xs font-semibold text-[#5c3d2e]">
               <span>🫧 Độ trong:</span>
-              <input id="glassOpacitySlider" type="range" min="15" max="95" value="62" aria-label="Độ trong suốt kính"
+              <input id="glassOpacitySlider" type="range" min="15" max="98" value="62" aria-label="Độ trong suốt kính"
                 class="glass-slider w-20 sm:w-24" />
               <span id="glassOpacityValue" class="text-[11px] font-bold w-8 text-right">62%</span>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full lg-pill text-xs font-semibold text-[#5c3d2e]">
+              <span>🌈 Bão hòa:</span>
+              <input id="glassSatSlider" type="range" min="0" max="240" value="145" aria-label="Độ bão hòa màu kính"
+                class="glass-slider w-20 sm:w-24" />
+              <span id="glassSatValue" class="text-[11px] font-bold w-9 text-right">145%</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full lg-pill text-xs font-semibold text-[#5c3d2e]">
+              <span>🎨 Màu:</span>
+              <button type="button" data-theme-color="#5c3d2e" title="Cà phê ấm" class="w-4 h-4 rounded-full bg-[#5c3d2e] border border-white/80 shadow-xs"></button>
+              <button type="button" data-theme-color="#2563eb" title="Xanh Flyme" class="w-4 h-4 rounded-full bg-[#2563eb] border border-white/80 shadow-xs"></button>
+              <button type="button" data-theme-color="#db2777" title="Hồng đào" class="w-4 h-4 rounded-full bg-[#db2777] border border-white/80 shadow-xs"></button>
+              <button type="button" data-theme-color="#059669" title="Xanh Matcha" class="w-4 h-4 rounded-full bg-[#059669] border border-white/80 shadow-xs"></button>
+              <button type="button" data-theme-color="#7c3aed" title="Tím Lavender" class="w-4 h-4 rounded-full bg-[#7c3aed] border border-white/80 shadow-xs"></button>
+              <input id="appColorPicker" type="color" value="#5c3d2e" aria-label="Chọn màu app tùy thích"
+                class="w-5 h-5 rounded-full border-0 bg-transparent cursor-pointer p-0" />
             </div>
             <span class="text-[11px] text-[#7c6558] ml-auto hidden md:inline">Đang bật chế độ sửa · Chạm ✅ Xong để khóa</span>
           </div>
@@ -454,8 +591,8 @@
   </main>
 
   <!-- Mobile / Tablet Recipe Modal -->
-  <div id="recipeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
-    <div class="lg-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
+  <div id="recipeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center lg-backdrop bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+    <div class="lg-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[55vh] sm:max-h-[70vh] flex flex-col overflow-hidden animate-fade-in">
       <div id="mobileRecipeContent" class="p-5 overflow-y-auto flex-1">
         <!-- Filled dynamically -->
       </div>
@@ -463,7 +600,7 @@
   </div>
 
   <!-- Add / Edit Item Modal -->
-  <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+  <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center lg-backdrop bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
     <div class="lg-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
       <div class="px-5 py-4 border-b border-white/50 flex items-center justify-between">
         <h2 id="formModalTitle" class="text-lg font-bold text-[#261912]">Thêm món mới</h2>
@@ -539,7 +676,7 @@
             class="w-full px-3.5 py-2 rounded-2xl lg-input text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40"></textarea>
         </div>
 
-        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-white/50">
+        <div class="pt-2 flex items-center justify-end gap-2.5 lg-divider border-t border-white/50">
           <button id="btnCancelForm" type="button"
             class="px-4 py-2 rounded-full lg-pill text-sm font-medium text-[#5c3d2e] hover:brightness-105 transition">
             Hủy
@@ -554,7 +691,7 @@
   </div>
 
   <!-- Manage Custom Categories Modal -->
-  <div id="catModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+  <div id="catModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center lg-backdrop bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
     <div class="lg-modal w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
       <div class="px-5 py-4 border-b border-white/50 flex items-center justify-between">
         <h3 id="catModalTitle" class="text-base font-bold text-[#261912]">Quản lý danh mục</h3>
@@ -592,7 +729,7 @@
   </div>
 
   <!-- Manage Sizes Modal -->
-  <div id="sizeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
+  <div id="sizeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center lg-backdrop bg-[#261912]/30 backdrop-blur-sm p-0 sm:p-4">
     <div class="lg-modal w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
       <div class="px-5 py-4 border-b border-white/50 flex items-center justify-between">
         <h3 id="sizeModalTitle" class="text-base font-bold text-[#261912]">Quản lý Size ly / Phần</h3>
@@ -621,7 +758,7 @@
   </div>
 
   <!-- Backup / Restore Modal -->
-  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-4">
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center lg-backdrop bg-[#261912]/30 backdrop-blur-sm p-4">
     <div class="lg-modal w-full max-w-md rounded-3xl p-5 space-y-4 animate-fade-in">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-[#261912]">Sao lưu &amp; Quản lý dữ liệu</h3>
@@ -650,7 +787,7 @@
   </div>
 
   <!-- Confirm Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#261912]/30 backdrop-blur-sm p-4">
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center lg-backdrop bg-[#261912]/30 backdrop-blur-sm p-4">
     <div class="lg-modal w-full max-w-sm rounded-3xl p-5 space-y-4 animate-fade-in">
       <h3 id="confirmTitle" class="text-base font-bold text-[#261912]">Xác nhận xóa</h3>
       <p id="confirmMessage" class="text-sm text-[#6e5649]">Bạn có chắc muốn xóa mục này?</p>
@@ -674,6 +811,11 @@
     const CATEGORIES_STORAGE_KEY = 'personal_menu_categories_v1';
     const SIZES_STORAGE_KEY = 'personal_menu_sizes_v1';
     const GLASS_OPACITY_KEY = 'personal_menu_glass_opacity_v1';
+    const GLASS_SAT_KEY = 'personal_menu_glass_sat_v1';
+    const APP_COLOR_KEY = 'personal_menu_app_color_v1';
+    let appColorHex = '#5c3d2e';
+    const VISUAL_STYLE_KEY = 'personal_menu_visual_style_v1';
+    let visualStyle = 'liquid'; // 'liquid' | 'blur'
 
     const DEFAULT_SIZES = {
       drink: ['500ml', '700ml'],
@@ -1200,13 +1342,13 @@
               return `<button type="button" data-card-size="${escapeHtml(sz)}" data-id="${escapeHtml(item.id)}"
                 class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${
                   isSz
-                    ? 'bg-[#5c3d2e] text-white border-[#5c3d2e] shadow-xs'
+                    ? 'lg-pill-active text-white'
                     : 'bg-white/65 text-[#7c6558] border-white/80 hover:bg-white'
                 }">${escapeHtml(sz)}</button>`;
             }).join('')}
           </div>
         ` : (activeSize ? `
-          <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/65 text-[#5c3d2e] border border-white/80 shadow-xs">
+          <span class="lg-inner-surface shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/65 text-[#5c3d2e] border border-white/80 shadow-xs">
             🥤 ${escapeHtml(activeSize)}
           </span>
         ` : '')
@@ -1218,7 +1360,7 @@
             isSelected ? 'drink-card-selected' : ''
           }">
           <div class="flex items-start gap-3 relative z-10">
-            <div class="w-12 h-12 rounded-2xl bg-white/65 border border-white/85 shadow-xs flex items-center justify-center text-2xl shrink-0 backdrop-blur-md">
+            <div class="lg-inner-surface w-12 h-12 rounded-2xl bg-white/65 border border-white/85 shadow-xs flex items-center justify-center text-2xl shrink-0">
               ${escapeHtml(item.emoji || '🥤')}
             </div>
             <div class="min-w-0 flex-1">
@@ -1237,7 +1379,7 @@
           </div>
 
           ${masterEditMode ? `
-            <div class="pt-2 border-t border-white/50 flex flex-wrap items-center justify-between gap-1.5 relative z-10" data-stop-card="true">
+            <div class="pt-2 lg-divider border-t border-white/50 flex flex-wrap items-center justify-between gap-1.5 relative z-10" data-stop-card="true">
               <div class="flex items-center gap-1">
                 <button type="button" data-move-item="up" data-id="${escapeHtml(item.id)}" ${canMoveUp ? '' : 'disabled'}
                   class="w-7 h-7 rounded-xl border border-white/80 bg-white/65 text-xs font-bold flex items-center justify-center ${canMoveUp ? 'hover:bg-white text-[#5c3d2e]' : 'opacity-30 cursor-not-allowed'}" title="Lên">▲</button>
@@ -1256,7 +1398,7 @@
               </div>
             </div>
           ` : `
-            <div class="pt-2.5 border-t border-white/45 flex items-center justify-between text-xs text-[#7c6558] relative z-10">
+            <div class="pt-2.5 lg-divider border-t border-white/45 flex items-center justify-between text-xs text-[#7c6558] relative z-10">
               <span>${ingCount} nguyên liệu · ${stepCount} bước</span>
               <span class="font-semibold text-amber-800">Xem công thức →</span>
             </div>
@@ -1382,7 +1524,7 @@
             `).join('')}
           </div>
         ` : (activeSize ? `
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/65 border border-white/80 shadow-xs text-xs font-bold text-[#5c3d2e]">
+          <div class="lg-inner-surface inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/65 border border-white/80 shadow-xs text-xs font-bold text-[#5c3d2e]">
             <span>🥤 Ly ${escapeHtml(activeSize)}</span>
           </div>
         ` : '')
@@ -1414,7 +1556,7 @@
         <div class="space-y-4 animate-fade-in">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-12 h-12 rounded-2xl bg-white/70 border border-white/85 shadow-xs flex items-center justify-center text-2xl shrink-0">
+              <div class="lg-inner-surface w-12 h-12 rounded-2xl bg-white/70 border border-white/85 shadow-xs flex items-center justify-center text-2xl shrink-0">
                 ${escapeHtml(item.emoji || '🥤')}
               </div>
               <div class="min-w-0">
@@ -1437,7 +1579,7 @@
           ${recipeSizeHtml}
 
           ${item.note ? `
-            <div class="px-3.5 py-2.5 rounded-2xl bg-white/55 border border-white/75 text-xs text-[#5c3d2e] shadow-xs">
+            <div class="lg-inner-surface px-3.5 py-2.5 rounded-2xl bg-white/55 border border-white/75 text-xs text-[#5c3d2e] shadow-xs">
               💡 ${escapeHtml(item.note)}
             </div>
           ` : ''}
@@ -1447,13 +1589,13 @@
             ${ingredientsHtml}
           </div>
 
-          <div class="pt-3 border-t border-white/50">
+          <div class="pt-3 lg-divider border-t border-white/50">
             <h4 class="text-xs font-bold uppercase tracking-wider text-[#6e5649] mb-2">${appMode === 'drink' ? 'Công thức pha chế' : 'Cách nấu'}</h4>
             ${stepsHtml}
           </div>
 
           ${masterEditMode ? `
-            <div class="pt-3 border-t border-white/50 flex items-center gap-2">
+            <div class="pt-3 lg-divider border-t border-white/50 flex items-center gap-2">
               <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}"
                 class="flex-1 px-3.5 py-2 rounded-full lg-pill hover:brightness-105 text-sm font-semibold text-[#5c3d2e] transition">
                 ✏️ Sửa công thức
@@ -1752,21 +1894,99 @@
     document.getElementById('btnModeDrink').addEventListener('click', () => switchMode('drink'));
     document.getElementById('btnModeFood').addEventListener('click', () => switchMode('food'));
 
-    // Glass Opacity Control (15% - 95% -> maps to frosted alpha)
-    function applyGlassOpacity(pct) {
-      const clamped = Math.max(15, Math.min(95, Number(pct) || 62));
-      const t = (clamped - 15) / 80; // 0 (ultra-transparent) -> 1 (frosted)
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h *= 60;
+      }
+      return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+    }
+
+    function hslToRgbStr(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      s = Math.max(0, Math.min(100, s)) / 100;
+      l = Math.max(0, Math.min(100, l)) / 100;
+      const k = n => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      return `${Math.round(255 * f(0))}, ${Math.round(255 * f(8))}, ${Math.round(255 * f(4))}`;
+    }
+
+    function applyAppColor(hex) {
+      if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+      appColorHex = hex;
+      const [r, g, b] = hexToRgb(hex);
+      const [h, sat, lum] = rgbToHsl(r, g, b);
       const root = document.documentElement.style;
-      root.setProperty('--glass-alpha-top', (0.14 + t * 0.72).toFixed(2));
-      root.setProperty('--glass-alpha-bot', (0.05 + t * 0.50).toFixed(2));
-      root.setProperty('--glass-strong-top', (0.20 + t * 0.72).toFixed(2));
-      root.setProperty('--glass-strong-bot', (0.08 + t * 0.56).toFixed(2));
-      root.setProperty('--glass-modal-top', (0.34 + t * 0.60).toFixed(2));
-      root.setProperty('--glass-modal-bot', (0.22 + t * 0.64).toFixed(2));
-      root.setProperty('--glass-header-top', (0.18 + t * 0.68).toFixed(2));
-      root.setProperty('--glass-header-bot', (0.08 + t * 0.52).toFixed(2));
-      root.setProperty('--glass-pill-top', (0.18 + t * 0.70).toFixed(2));
-      root.setProperty('--glass-pill-bot', (0.08 + t * 0.48).toFixed(2));
+
+      const accL = Math.min(46, Math.max(26, lum));
+      const accS = Math.min(88, Math.max(25, sat));
+      root.setProperty('--theme-accent', `hsl(${h}, ${accS}%, ${accL}%)`);
+      root.setProperty('--theme-accent-2', `hsl(${h}, ${accS}%, ${Math.max(18, accL - 10)}%)`);
+      root.setProperty('--theme-accent-rgb', hslToRgbStr(h, accS, accL));
+
+      const tintS = Math.min(75, Math.max(18, sat));
+      root.setProperty('--theme-blur-tint-rgb', hslToRgbStr(h, tintS, 90));
+      root.setProperty('--theme-blur-modal-bot-rgb', hslToRgbStr(h + 8, Math.min(85, tintS + 10), 82));
+
+      const meshS = Math.min(62, Math.max(20, sat));
+      const blurS = Math.min(88, Math.max(32, sat + 10));
+      root.setProperty('--theme-mesh-liquid',
+        `radial-gradient(circle at 12% 14%, hsl(${h}, ${meshS}%, 89%) 0%, transparent 48%), ` +
+        `radial-gradient(circle at 86% 18%, hsl(${(h + 18) % 360}, ${meshS}%, 86%) 0%, transparent 45%), ` +
+        `radial-gradient(circle at 74% 82%, hsl(${(h + 335) % 360}, ${Math.max(15, meshS - 10)}%, 84%) 0%, transparent 52%), ` +
+        `linear-gradient(160deg, hsl(${h}, ${Math.max(14, meshS - 18)}%, 96%) 0%, hsl(${h}, ${Math.max(18, meshS - 10)}%, 91%) 100%)`
+      );
+      root.setProperty('--theme-mesh-blur',
+        `radial-gradient(circle at 82% 34%, rgba(255, 238, 224, 0.34) 0%, transparent 48%), ` +
+        `linear-gradient(165deg, hsl(${h}, ${Math.max(24, blurS - 26)}%, 72%) 0%, hsl(${(h + 6) % 360}, ${Math.max(30, blurS - 14)}%, 66%) 46%, hsl(${(h + 10) % 360}, ${Math.min(82, blurS)}%, 56%) 100%)`
+      );
+
+      const picker = document.getElementById('appColorPicker');
+      if (picker) picker.value = hex;
+    }
+
+    function applyGlassSaturation(sat) {
+      const num = Number(sat);
+      const clamped = Number.isFinite(num) ? Math.max(0, Math.min(240, num)) : 145;
+      document.documentElement.style.setProperty('--glass-sat', `${clamped}%`);
+      document.documentElement.style.setProperty('--mesh-sat', `${Math.min(100, clamped)}%`);
+      const slider = document.getElementById('glassSatSlider');
+      const valEl = document.getElementById('glassSatValue');
+      if (slider) slider.value = String(clamped);
+      if (valEl) valEl.textContent = `${clamped}%`;
+    }
+
+    // Glass Opacity Control (15% - 98% -> maps to frosted alpha)
+    function applyGlassOpacity(pct) {
+      const clamped = Math.max(15, Math.min(98, Number(pct) || 62));
+      const t = (clamped - 15) / 83;
+      const root = document.documentElement.style;
+      root.setProperty('--glass-alpha-top', (0.14 + t * 0.78).toFixed(2));
+      root.setProperty('--glass-alpha-bot', (0.05 + t * 0.65).toFixed(2));
+      root.setProperty('--glass-strong-top', (0.20 + t * 0.74).toFixed(2));
+      root.setProperty('--glass-strong-bot', (0.08 + t * 0.68).toFixed(2));
+      root.setProperty('--glass-modal-top', (0.34 + t * 0.62).toFixed(2));
+      root.setProperty('--glass-modal-bot', (0.22 + t * 0.70).toFixed(2));
+      root.setProperty('--glass-header-top', (0.18 + t * 0.74).toFixed(2));
+      root.setProperty('--glass-header-bot', (0.08 + t * 0.66).toFixed(2));
+      root.setProperty('--glass-pill-top', (0.18 + t * 0.76).toFixed(2));
+      root.setProperty('--glass-pill-bot', (0.08 + t * 0.62).toFixed(2));
 
       const slider = document.getElementById('glassOpacitySlider');
       const valEl = document.getElementById('glassOpacityValue');
@@ -1774,12 +1994,49 @@
       if (valEl) valEl.textContent = `${clamped}%`;
     }
 
+    function applyVisualStyle(style) {
+      visualStyle = style === 'blur' ? 'blur' : 'liquid';
+      document.body.classList.toggle('style-blur', visualStyle === 'blur');
+      const badge = document.getElementById('styleBadge');
+      if (badge) badge.textContent = visualStyle === 'blur' ? 'Blur' : 'Liquid Glass';
+
+      const btnL = document.getElementById('btnStyleLiquid');
+      const btnB = document.getElementById('btnStyleBlur');
+      if (btnL && btnB) {
+        if (visualStyle === 'liquid') {
+          btnL.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition bg-white/85 text-[#5c3d2e] shadow-sm';
+          btnB.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition text-[#6e5649] hover:text-[#261912]';
+        } else {
+          btnB.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition bg-white/85 text-[#1d4ed8] shadow-sm';
+          btnL.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition text-[#475569] hover:text-[#0f172a]';
+        }
+      }
+    }
+
     function loadGlassOpacity() {
       try {
+        const savedStyle = localStorage.getItem(VISUAL_STYLE_KEY);
+        if (savedStyle === 'blur' || savedStyle === 'liquid') applyVisualStyle(savedStyle);
+        const savedColor = localStorage.getItem(APP_COLOR_KEY);
+        if (savedColor) applyAppColor(savedColor);
+        const savedSat = localStorage.getItem(GLASS_SAT_KEY);
+        if (savedSat !== null) applyGlassSaturation(Number(savedSat));
         const saved = localStorage.getItem(GLASS_OPACITY_KEY);
         if (saved !== null) applyGlassOpacity(Number(saved));
       } catch (e) { /* ignore */ }
     }
+
+    document.getElementById('btnStyleLiquid').addEventListener('click', () => {
+      applyVisualStyle('liquid');
+      try { localStorage.setItem(VISUAL_STYLE_KEY, 'liquid'); } catch (e) { /* ignore */ }
+      showToast('Đã chuyển sang hiệu ứng Liquid Glass');
+    });
+
+    document.getElementById('btnStyleBlur').addEventListener('click', () => {
+      applyVisualStyle('blur');
+      try { localStorage.setItem(VISUAL_STYLE_KEY, 'blur'); } catch (e) { /* ignore */ }
+      showToast('Đã chuyển sang hiệu ứng Blur');
+    });
 
     document.getElementById('glassOpacitySlider').addEventListener('input', (e) => {
       const val = Number(e.target.value);
@@ -1787,12 +2044,34 @@
       try { localStorage.setItem(GLASS_OPACITY_KEY, String(val)); } catch (err) { /* ignore */ }
     });
 
-    // Smooth Finger-Tracking Category Drawer
+    document.getElementById('glassSatSlider').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      applyGlassSaturation(val);
+      try { localStorage.setItem(GLASS_SAT_KEY, String(val)); } catch (err) { /* ignore */ }
+    });
+
+    document.getElementById('appColorPicker').addEventListener('input', (e) => {
+      const hex = e.target.value;
+      applyAppColor(hex);
+      try { localStorage.setItem(APP_COLOR_KEY, hex); } catch (err) { /* ignore */ }
+    });
+
+    document.querySelectorAll('button[data-theme-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const hex = btn.dataset.themeColor;
+        applyAppColor(hex);
+        try { localStorage.setItem(APP_COLOR_KEY, hex); } catch (err) { /* ignore */ }
+        showToast('Đã đổi màu giao diện app');
+      });
+    });
+
+    // Smooth 3-State Finger-Tracking Category Drawer ('hidden' 0px <-> 'normal' 1-row <-> 'expanded' multi-row)
     const catWrap = document.getElementById('catDrawerWrap');
     const catNav = document.getElementById('categoryTabs');
     const catPill = document.getElementById('catExpandPill');
     const catHandle = document.getElementById('catExpandHandle');
 
+    let catState = 'normal'; // 'hidden' | 'normal' | 'expanded'
     let catCollapsedH = 44;
     let catExpandedH = 120;
     let catDragActive = false;
@@ -1806,12 +2085,10 @@
 
     function measureCatHeights() {
       const wasWrapped = catNav.classList.contains('flex-wrap');
-      // Measure single-row collapsed height
       catNav.classList.remove('flex-wrap');
       catNav.classList.add('overflow-x-auto', 'no-scrollbar');
       catCollapsedH = Math.max(40, catNav.offsetHeight);
 
-      // Measure multi-row expanded height
       catNav.classList.remove('overflow-x-auto', 'no-scrollbar');
       catNav.classList.add('flex-wrap');
       catExpandedH = Math.max(catCollapsedH, catNav.scrollHeight);
@@ -1823,49 +2100,60 @@
     }
 
     function updateCatPillProgress(h) {
-      const span = Math.max(1, catExpandedH - catCollapsedH);
-      const p = Math.max(0, Math.min(1, (h - catCollapsedH) / span));
-      catPill.style.width = `${36 + p * 20}px`;
-      catPill.style.backgroundColor = p > 0.45 ? '#8b5e3c' : 'rgba(184, 159, 141, 0.8)';
+      if (h < catCollapsedH * 0.5) {
+        catPill.style.width = '28px';
+        catPill.style.backgroundColor = 'rgba(148, 163, 184, 0.75)';
+      } else {
+        const span = Math.max(1, catExpandedH - catCollapsedH);
+        const p = Math.max(0, Math.min(1, (h - catCollapsedH) / span));
+        catPill.style.width = `${36 + p * 20}px`;
+        catPill.style.backgroundColor = p > 0.45 ? 'var(--theme-accent)' : 'rgba(184, 159, 141, 0.8)';
+      }
     }
 
-    function setCatsExpanded(expanded, animate = true) {
+    function setCatState(nextState, animate = true) {
       clearTimeout(catCollapseTimer);
-      catsExpanded = expanded;
+      catState = nextState;
+      catsExpanded = nextState === 'expanded';
       measureCatHeights();
 
       if (!animate) catWrap.classList.add('dragging');
       else catWrap.classList.remove('dragging');
 
-      if (expanded) {
+      const targetH = nextState === 'hidden' ? 0 : (nextState === 'expanded' ? catExpandedH : catCollapsedH);
+
+      if (nextState === 'expanded') {
         catNav.classList.remove('overflow-x-auto', 'no-scrollbar');
         catNav.classList.add('flex-wrap');
-        if (catWrap.style.height === '' || catWrap.style.height === 'auto') {
-          catWrap.style.height = `${catCollapsedH}px`;
-          void catWrap.offsetHeight;
-        }
-        catCurrentH = catExpandedH;
-        catWrap.style.height = `${catExpandedH}px`;
-        updateCatPillProgress(catExpandedH);
       } else {
+        // Keep single-row horizontal layout when shrinking to normal or 0px
         if (catWrap.style.height === '' || catWrap.style.height === 'auto') {
-          catWrap.style.height = `${catWrap.offsetHeight || catExpandedH}px`;
+          catWrap.style.height = `${catWrap.offsetHeight || catCollapsedH}px`;
           void catWrap.offsetHeight;
         }
-        catCurrentH = catCollapsedH;
-        catWrap.style.height = `${catCollapsedH}px`;
-        updateCatPillProgress(catCollapsedH);
+      }
+
+      catCurrentH = targetH;
+      catWrap.style.height = `${targetH}px`;
+      catWrap.style.opacity = nextState === 'hidden' ? '0' : '1';
+      updateCatPillProgress(targetH);
+
+      if (nextState !== 'expanded') {
         catCollapseTimer = setTimeout(() => {
-          if (!catsExpanded && !catDragActive) {
+          if (catState !== 'expanded' && !catDragActive) {
             catNav.classList.remove('flex-wrap');
             catNav.classList.add('overflow-x-auto', 'no-scrollbar');
-            catWrap.style.height = '';
+            if (catState === 'normal') catWrap.style.height = '';
           }
         }, animate ? 330 : 0);
       }
       if (!animate) {
         requestAnimationFrame(() => catWrap.classList.remove('dragging'));
       }
+    }
+
+    function setCatsExpanded(expanded, animate = true) {
+      setCatState(expanded ? 'expanded' : 'normal', animate);
     }
 
     function startCatDrag(clientY) {
@@ -1877,11 +2165,9 @@
       catLastY = clientY;
       catVelocityY = 0;
 
-      catStartH = catsExpanded ? catExpandedH : catCollapsedH;
+      catStartH = catState === 'hidden' ? 0 : (catState === 'expanded' ? catExpandedH : catCollapsedH);
       catCurrentH = catStartH;
 
-      catNav.classList.remove('overflow-x-auto', 'no-scrollbar');
-      catNav.classList.add('flex-wrap');
       catWrap.classList.add('dragging');
       catWrap.style.height = `${catStartH}px`;
     }
@@ -1893,9 +2179,19 @@
       catVelocityY = clientY - catLastY;
       catLastY = clientY;
 
-      const nextH = Math.max(catCollapsedH, Math.min(catExpandedH, catStartH + dy));
+      const nextH = Math.max(0, Math.min(catExpandedH, catStartH + dy));
       catCurrentH = nextH;
+
+      if (nextH > catCollapsedH + 4) {
+        catNav.classList.remove('overflow-x-auto', 'no-scrollbar');
+        catNav.classList.add('flex-wrap');
+      } else {
+        catNav.classList.remove('flex-wrap');
+        catNav.classList.add('overflow-x-auto', 'no-scrollbar');
+      }
+
       catWrap.style.height = `${nextH}px`;
+      catWrap.style.opacity = nextH < catCollapsedH ? Math.max(0, nextH / catCollapsedH).toFixed(2) : '1';
       updateCatPillProgress(nextH);
     }
 
@@ -1906,11 +2202,13 @@
       if (!catDragMoved) return;
 
       const span = Math.max(1, catExpandedH - catCollapsedH);
-      const progress = (catCurrentH - catCollapsedH) / span;
-      let shouldExpand = progress > 0.35;
-      if (catVelocityY > 3) shouldExpand = true;
-      else if (catVelocityY < -3) shouldExpand = false;
-      setCatsExpanded(shouldExpand, true);
+      if (catCurrentH < catCollapsedH * 0.65 || (catVelocityY < -3 && catCurrentH <= catCollapsedH + 8)) {
+        setCatState('hidden', true);
+      } else if (catCurrentH < catCollapsedH + span * 0.38 && catVelocityY <= 3) {
+        setCatState('normal', true);
+      } else {
+        setCatState(catCurrentH > catCollapsedH + 6 || catVelocityY > 3 ? 'expanded' : 'normal', true);
+      }
     }
 
     catHandle.addEventListener('touchstart', (e) => {
@@ -1947,7 +2245,9 @@
         catDragMoved = false;
         return;
       }
-      setCatsExpanded(!catsExpanded, true);
+      if (catState === 'hidden') setCatState('normal', true);
+      else if (catState === 'normal') setCatState('expanded', true);
+      else setCatState('normal', true);
     });
 
     document.getElementById('categoryTabs').addEventListener('click', (e) => {
